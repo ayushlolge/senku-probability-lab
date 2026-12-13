@@ -7,18 +7,19 @@ The baseline tag a05-baseline records the nine original files of the isolated A0
 - One local detector lesson, exact rational arithmetic, optional prediction and two-slot group construction.
 - A bounded probe sequence for condition reversal, excluded groups, false alerts and calculation errors. The false-alert comparison doubles only the false alarm rate.
 - On-demand worked answer, speech output when supported, disputed selection history, per-session revisions and idempotent retries.
-- In-memory HTTP service with GET /api/session and POST /api/turns. The complete lesson.v1 contract remains proposed.
+- A prediction followed by a comparison of 1%, 2%, 5% and 10% fraud prevalence. The original detector settings are restored before prediction. Exploratory changes are ungraded.
+- FastAPI service with GET /api/session, POST /api/turns and GET /api/v1/health. In-memory sessions, strict Pydantic envelope validation and a standard-library fallback. The complete lesson.v1 contract remains proposed.
 
 ## Environment and verification
 
-Python 3.13 and a project-local environment are available. Running the current lesson requires no package download. Public package lookup failed DNS resolution in the development environment, so the proposed FastAPI migration is deferred. Avoid adding unused dependencies. Revisit it when package access works and baseline compatibility can be checked.
+Python 3.13 and the installed dependencies are in the local environment. The Windows installer reached PyPI from the normal user session. The managed shell had DNS resolution failures. The local service and browser tests run without further network downloads once installed.
 
-The nine baseline tests and two real-socket tests passed. An HTTP client launched as a child of the local server test also reached /lesson. A client in a separate managed tool session timed out. Chrome crashed during headless startup and Edge returned no DOM in this environment. The visual layout, touch and audio remain unverified. Run Test_Senku.cmd outside the managed environment for browser verification. The Python tests and Node replay do not establish browser usability.
+All 15 Python tests and the Node replay passed. Chrome via Playwright passed both 1280×900 keyboard and 360×820 emulated touch flows over FastAPI, including refresh, both contrasts and arithmetic help. A cross-session browser timeout and the earlier direct headless launch failure were avoided by starting the test server and Playwright in one test process. Physical phone, screen reader and audio checks remain open.
 
 ## Next development targets
 
-1. Demonstrate the two 50% routes and the calculation-only path on a real device. Check focus, scrolling, stop and replay.
-2. Add the prevalence-only contrast and the false-alarm design challenge with labelled scales. Keep exploration distinct from evidence.
+1. Observe the lesson on a real device. Check focus, scrolling, stop and replay.
+2. Add the false-alarm design challenge with labelled scales. Keep exploration distinct from evidence.
 3. Add a fresh asymmetric practice problem, help provenance and a learner-facing review. Verify against the V4 acceptance matrix.
 4. Test with learners before interpreting repeated interaction errors as mathematics. Introduce durable storage and independent tasks before evaluating a language provider.
 

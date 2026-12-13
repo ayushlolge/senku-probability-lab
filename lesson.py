@@ -12,15 +12,15 @@ GOAL = {"tp"}
 NAMES = dict(zip(CELLS, ("detected frauds", "missed frauds", "false alerts", "unflagged legitimate payments")))
 
 
-def world(f):
-    n, p, s = 10000, Q(1, 100), Q(99, 100)
+def world(f, prevalence=1):
+    n, p, s = 10000, Q(prevalence, 100), Q(99, 100)
     counts = (n*p*s, n*p*(1-s), n*(1-p)*f, n*(1-p)*(1-f))
     assert all(x.denominator == 1 for x in counts)
     return dict(zip(CELLS, map(int, counts)))
 
 
-def snapshot(f):
-    return "snap_" + sha256(f"10000|1/100|99/100|{f}".encode()).hexdigest()
+def snapshot(f, prevalence=1):
+    return "snap_" + sha256(f"10000|{Q(prevalence,100)}|99/100|{f}".encode()).hexdigest()
 
 
 class Problem(Exception):
@@ -65,6 +65,7 @@ class Lesson:
     phase: str = "predict"
     turn: str = "A payment triggered an alert. How likely is it to be fraud? Make a guess, or run the detector to investigate."
     f: Q = Q(1, 100)
+    prevalence: int = 1
     attempts: list = field(default_factory=list)
     receipts: dict = field(default_factory=dict)
     rule: dict = field(default_factory=dict)
@@ -81,17 +82,20 @@ class Lesson:
             "clarify": ["confirm", "revise", "help"],
             "contrast": ["change", "help"],
             "calculate": ["answer", "help"],
-            "review": ["new"],
+            "review": ["new", "start_prior"],
+            "predict_prior": ["predict_prior", "new"],
+            "explore": ["set_prior", "new"],
         }[self.phase]
 
     def public(self):
         view = dict(session_id=self.sid, revision=self.revision, task_id=self.task,
-                    snapshot_id=snapshot(self.f), phase=self.phase, turn=self.turn,
+                    snapshot_id=snapshot(self.f,self.prevalence), phase=self.phase, turn=self.turn,
+                    prevalence=self.prevalence,
                     rate=int(self.f*100), allowed=self.legal(), rule=self.rule,
                     focus=self.focus, comparison=self.comparison, result=self.result,
                     assisted=bool(self.help_level))
         if self.phase != "predict":
-            view["counts"] = world(self.f)
+            view["counts"] = world(self.f, self.prevalence)
         if self.comparison:
             view["before"] = world(Q(1,100))
         return view
@@ -145,16 +149,50 @@ class Lesson:
 
     def step(self, e):
         action = e["type"]
-        if action in ("run", "answer", "change"):
+        if action in ("run", "answer", "change", "predict_prior", "set_prior"):
             require(e, "type", "value")
         else:
             require(e, "type", *(("pool","part") if action == "commit" else ()))
         if action == "new":
+            self.prevalence = 1
             self.task = uuid4().hex
             self.phase, self.rule, self.focus = "predict", {}, []
             self.f, self.help_level, self.probes = Q(1,100), 0, 0
             self.result, self.comparison = "", False
             self.turn = "Try the same case again. Can you explain why your pool makes sense?"
+        elif action == "start_prior":
+            self.task = uuid4().hex
+            self.f, self.prevalence = Q(1,100), 1
+            self.rule, self.result, self.comparison = {}, "", False
+            self.phase = "predict_prior"
+            self.turn = ("Back at the original settings, half of all alerts are real. "
+                         "Keep the detector fixed and raise fraud from 1% to 10%. "
+                         "What share of alerts will be real now?")
+        elif action in ("predict_prior", "set_prior"):
+            prefix = ""
+            if action == "predict_prior":
+                if e["value"] != "":
+                    estimate = probability(e["value"])
+                    self.record("prevalence_prediction", str(estimate), {"direction":estimate > Q(1,2)})
+                    if estimate == Q(1,2):
+                        prefix = "You kept the share fixed. Look at how many more frauds enter the detector. "
+                    elif estimate == Q(99,100):
+                        prefix = "99% describes frauds caught. We’re counting real alerts among all alerts. "
+                    elif estimate < Q(1,2):
+                        prefix = "You expected a fall. Compare the two groups of alerts. "
+                    else:
+                        prefix = "You predicted the rise. "
+                self.prevalence = 10
+            else:
+                if type(e["value"]) is not int or e["value"] not in (1,2,5,10):
+                    raise Problem("Choose one of the offered fraud rates.")
+                self.prevalence = e["value"]
+            self.phase, self.comparison = "explore", True
+            c = world(self.f, self.prevalence)
+            total = c["tp"] + c["fp"]
+            self.result = f'{c["tp"]} / {total} = {Q(c["tp"],total)}'
+            self.turn = prefix + (f'At {self.prevalence}% fraud, {c["tp"]} real alerts share the pool with '
+                                  f'{c["fp"]} false alerts. Change the fraud rate and watch the mix shift.')
         elif action == "run":
             if e["value"] != "":
                 self.record("estimate", str(probability(e["value"])))

@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id)
 const names = {tp:'Detected fraud', fp:'False alert', fn:'Missed fraud', tn:'Legitimate · no alert'}
-const phases = {predict:'01  /  Predict', construct:'02  /  Construct', calculate:'03  /  Calculate', clarify:'03  /  Confirm', contrast:'04  /  Compare', review:'Review'}
+const phases = {predict:'01  /  Predict', construct:'02  /  Construct', calculate:'03  /  Calculate', clarify:'03  /  Confirm', contrast:'04  /  Compare', review:'Review',predict_prior:'05  /  New population',explore:'06  /  Explore'}
 let state, draft, role='pool', busy=false, sound=false, pending=null
 const actions=$('actions')
 const speakable='speechSynthesis' in window
@@ -91,6 +91,33 @@ function entry(label,type,cta){
   b.type='submit'
   actions.onsubmit=e=>{e.preventDefault();send({type,value:input.value.trim()})}
 }
+function explore(){
+  const options=document.createElement('div')
+  options.className='choices'
+  for(const rate of [1,2,5,10]){
+    const b=button(options,rate+'%',()=>send({type:'set_prior',value:rate}))
+    b.setAttribute('aria-pressed',state.prevalence===rate)
+    b.setAttribute('aria-label','Set fraud rate to '+rate+'%')
+  }
+  actions.append(options)
+  for(const [name,c] of [['Original',state.before],['Current',state.counts]]){
+    const legend=document.createElement('p')
+    legend.className='note'
+    legend.textContent=name+' · '+c.tp+' real + '+c.fp+' false'
+    const bar=document.createElement('div')
+    bar.className='mix'
+    bar.setAttribute('aria-hidden','true')
+    const real=document.createElement('span')
+    real.style.width=(100*c.tp/(c.tp+c.fp))+'%'
+    bar.append(real)
+    actions.append(legend,bar)
+  }
+  const result=document.createElement('div')
+  result.className='solution'
+  result.textContent=state.result
+  actions.append(result)
+  button(actions,'Try again',()=>send({type:'new'}),'go')
+}
 function render(next,announce=true){
   stop()
   const previous=state
@@ -100,10 +127,12 @@ function render(next,announce=true){
   const p=state.phase
   $('speech').textContent=state.turn
   $('stage').textContent=phases[p]
-  $('status').textContent=p==='predict'?'Ready':state.comparison?'Changed':'Sorted'
+  $('status').textContent=p==='predict'?'Ready':p==='explore'?'Live':state.comparison?'Changed':'Sorted'
+  const rateLabel=document.querySelector('.rates b')
+  rateLabel.textContent=state.prevalence+'%'
   $('rate').textContent=state.rate+'%'
-  $('frauds').textContent=state.counts?'100':''
-  $('legit').textContent=state.counts?'9,900':''
+  $('frauds').textContent=state.counts?(state.counts.tp+state.counts.fn).toLocaleString('en-US'):''
+  $('legit').textContent=state.counts?(state.counts.fp+state.counts.tn).toLocaleString('en-US'):''
   $('waiting').hidden=p!=='predict'
   $('groups').hidden=p==='predict'
   $('groups').replaceChildren()
@@ -137,6 +166,11 @@ function render(next,announce=true){
     button(actions,'I meant something else',()=>send({type:'revise'}),'secondary')
   }
   if(p==='contrast')entry('Prediction at 2% false alarms (optional)','change','Double false alarms →')
+  if(p==='predict_prior')entry('Share of real alerts (optional)','predict_prior','Raise fraud to 10% →')
+  if(p==='explore'){
+    $('hint').textContent='The detector still catches 99% of fraud. It flags 1% of legitimate payments.'
+    explore()
+  }
   if(p==='calculate'){
     const note=document.createElement('p')
     note.className='note'
@@ -164,7 +198,8 @@ function render(next,announce=true){
       picture.append(legend,tray)
     }
     actions.append(picture)
-    button(actions,'Try again',()=>send({type:'new'}),'go')
+    button(actions,'Change the fraud rate →',()=>send({type:'start_prior'}),'go')
+    button(actions,'Try again',()=>send({type:'new'}),'secondary')
   }
   paint()
   if(announce&&sound)speak()
@@ -190,7 +225,9 @@ async function send(event){
     if(r.status===409||retry&&r.ok)await load()
     else if(r.ok)render(data)
     if(!r.ok)$('error').textContent=data.error||'Reload to resume the current session.'
-    if(r.ok&&innerWidth<=820)$(state.phase==='construct'?'groups':'speech').scrollIntoView({block:'center'})
+    if(r.ok&&event.type==='set_prior'){
+      document.querySelector('.choices [aria-pressed="true"]').focus({preventScroll:true})
+    }else if(r.ok&&innerWidth<=820)$(state.phase==='construct'?'groups':'speech').scrollIntoView({block:'center'})
   }catch{
     pending=request
     $('error').textContent='No reply. Keep the server running. '

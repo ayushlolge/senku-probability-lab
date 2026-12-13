@@ -1,0 +1,103 @@
+"""Test Senku over loopback in clean browser contexts. No test hooks in the page."""
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright, expect, Error
+from launch import has_api, offline
+
+
+def exercise(browser, url, width, height):
+    context = browser.new_context(viewport={"width":width,"height":height},
+                                  has_touch=width<500, reduced_motion="reduce")
+    try:
+        page = context.new_page()
+        page.set_default_timeout(6000)
+        problems = []
+        page.on("pageerror", lambda err: problems.append(str(err)))
+        page.on("response", lambda response: problems.append(str(response.status))
+                if "/api/" in response.url and response.status>=400 else None)
+        page.goto(url+"/lesson", wait_until="domcontentloaded")
+
+        def stage(name):
+            expect(page.locator("#stage")).to_contain_text(name)
+            if page.locator("html").evaluate("(el) => el.scrollWidth > el.clientWidth"):
+                raise AssertionError(f"Horizontal overflow at {width} on {name}")
+
+        def press(selector):
+            button = page.locator(selector)
+            if width<500:
+                button.tap()
+            else:
+                button.press("Enter")
+
+        stage("Predict")
+        expect(page.locator("#groups")).to_be_hidden()
+        press(".go")
+        stage("Construct")
+        for selector in ("#tp", "#fp", "#part", "#fp", ".go"):
+            press(selector)
+        stage("Confirm")
+        page.reload()
+        stage("Confirm")
+        press(".go")
+        stage("Compare")
+        press(".go")
+        stage("Review")
+        expect(page.locator(".solution")).to_contain_text("1/3")
+        expect(page.locator(".dots.fp i")).to_have_count(198)
+        press(".go")
+        stage("New population")
+        page.locator("#value").fill("50%")
+        press(".go")
+        stage("Explore")
+        expect(page.locator(".solution")).to_contain_text("11/12")
+        press(".choices button:first-child")
+        expect(page.locator(".solution")).to_contain_text("1/2")
+        press(".go")
+        stage("Predict")
+        press(".go")
+        stage("Construct")
+        for selector in ("#part", "#tp", "#pool", "#tp", "#fp", ".go"):
+            press(selector)
+        stage("Calculate")
+        page.locator("#value").fill("99%")
+        press(".go")
+        expect(page.locator("#speech")).to_contain_text("groups are right")
+        page.locator("#value").fill("99/198")
+        press(".go")
+        stage("Review")
+        expect(page.locator(".solution")).to_contain_text("1/2")
+        if problems:
+            raise AssertionError(problems)
+        print(f"PASS {width}x{height} · rule comparison, refresh, correction",flush=True)
+    finally:
+        context.close()
+
+
+def main():
+    if has_api():
+        from api import running_api as start
+        print("Testing FastAPI")
+    else:
+        start = offline
+        print("Testing standard library server only")
+    with start(0) as url, sync_playwright() as p:
+        candidates = ([{"executable_path":str(Path(sys.argv[1]).resolve())}] if len(sys.argv)>1
+                      else [{"channel":"chrome"},{"channel":"msedge"},{}])
+        for opts in candidates:
+            try:
+                browser = p.chromium.launch(headless=True,timeout=10000,**opts)
+            except Error as exc:
+                print(str(exc).splitlines()[0])
+                continue
+            try:
+                print("Testing",opts or "Playwright Chromium")
+                for size in [(1280,900),(360,820)]:
+                    exercise(browser,url,*size)
+            finally:
+                browser.close()
+            return
+        raise SystemExit("No browser launched. Use the project Python to run -m playwright install chromium.")
+
+
+if __name__ == "__main__":
+    main()

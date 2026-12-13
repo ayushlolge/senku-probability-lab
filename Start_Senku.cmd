@@ -5,5 +5,5 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" server.py --open
+".venv\Scripts\python.exe" launch.py --open
 if errorlevel 1 pause

@@ -7,6 +7,7 @@ import unittest
 import json
 
 from server import LocalServer
+from launch import has_api
 from test_lesson import request, rule
 
 
@@ -36,14 +37,16 @@ class LiveLesson(unittest.TestCase):
         view = json.loads(self.get("/api/session"))
         self.assertNotIn("counts", view)
         for move in [dict(type="run", value="50%"), rule("fp"),
-                     dict(type="confirm"), dict(type="change", value="")]:
+                     dict(type="confirm"), dict(type="change", value=""),
+                     dict(type="start_prior"), dict(type="predict_prior",value="50%"),
+                     dict(type="set_prior",value=5)]:
             payload = request(view, move)
             view = self.post(payload)
             self.assertEqual(self.post(payload), view)
             self.assertEqual(json.loads(self.get("/api/session")), view)
-        self.assertEqual(view["revision"], 4)
-        self.assertEqual(view["counts"]["fp"], 198)
-        self.assertIn("1/3", view["result"])
+        self.assertEqual(view["revision"], 7)
+        self.assertEqual(view["counts"]["fp"], 95)
+        self.assertIn("99/118", view["result"])
 
     def test_two_browsers_cannot_cross_sessions(self):
         view = json.loads(self.get("/api/session"))
@@ -54,3 +57,29 @@ class LiveLesson(unittest.TestCase):
             self.post(request(view, dict(type="run", value="")))
         self.assertEqual(failure.exception.code, 409)
         self.assertEqual(json.loads(self.get("/api/session")), other)
+
+
+@unittest.skipUnless(has_api(), "Run Install_Senku.cmd for FastAPI integration tests")
+class FastAPILesson(LiveLesson):
+    def setUp(self):
+        from api import running_api
+        self.url = self.enterContext(running_api())
+        self.browser = build_opener(ProxyHandler({}), HTTPCookieProcessor(CookieJar()))
+
+    def test_transport_validation(self):
+        self.assertEqual(json.loads(self.get("/api/v1/health"))["transport"], "fastapi")
+        view = json.loads(self.get("/api/session"))
+        move = request(view, dict(type="run", value=""))
+        for raw, origin, mime, status in [
+            (b"{}", "https://example.org", "application/json", 403),
+            (b"{}", self.url, "text/plain", 415),
+            (b"x"*16385, self.url, "application/json", 413),
+            (b"{", self.url, "application/json", 400),
+            (json.dumps(dict(move, revision=False)).encode(), self.url, "application/json", 422),
+            (json.dumps(dict(move, grade=1)).encode(), self.url, "application/json", 422),
+        ]:
+            req = Request(self.url+"/api/turns", raw, {"Origin":origin, "Content-Type":mime})
+            with self.assertRaises(HTTPError) as failed:
+                self.browser.open(req, timeout=4)
+            self.assertEqual(failed.exception.code, status)
+        self.assertEqual(json.loads(self.get("/api/session")), view)

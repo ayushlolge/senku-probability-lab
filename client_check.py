@@ -15,7 +15,7 @@ class Element{
  replaceChildren(){this.children=[]}
  querySelector(tag){return this.children.find(c=>c.tag===tag)}
 }
-const ids={}, document={getElementById:k=>ids[k],createElement:t=>Object.assign(new Element(),{tag:t}),querySelectorAll:()=>[]}
+const ids={}, document={getElementById:k=>ids[k],createElement:t=>Object.assign(new Element(),{tag:t}),querySelectorAll:()=>[],querySelector:()=>new Element()}
 for(const id of """+json.dumps(re.findall(' id="([^"]+)"',Path('web/index.html').read_text('utf8')))+""")ids[id]=new Element()
 const states="""+json.dumps(views)+""", events="""+json.dumps(events)+"""
 const fetch=async (u,opt)=>{if(opt.body)assert.deepEqual(JSON.parse(opt.body).event,events.shift());return {ok:true,status:200,json:async()=>states.shift()}}

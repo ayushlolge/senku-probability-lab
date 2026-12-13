@@ -43,6 +43,32 @@ class Teaching(unittest.TestCase):
         self.assertEqual(self.send('answer',value='99/198')['phase'],'review')
         self.assertEqual(self.s.attempts[-2]['help_before'],0)
 
+    def test_prevalence_reset_and_prediction(self):
+        self.send(**rule('fp'))
+        self.send('confirm')
+        self.send('change',value='50%')
+        before=self.send('start_prior')
+        self.assertEqual(before['rate'],1)
+        self.assertEqual(before['counts']['fp'],99)
+        self.assertFalse(before['result'])
+        with self.assertRaises(Problem):
+            self.send('set_prior',value=10)
+        after=self.send('predict_prior',value='50%')
+        self.assertEqual(after['result'],'990 / 1080 = 11/12')
+        self.assertIn('kept the share fixed',after['turn'])
+        self.assertEqual(after['before'],before['counts'])
+        n=len(self.s.attempts)
+        for rate in [5,2,1,10]:
+            v=self.send('set_prior',value=rate)
+            self.assertEqual(v['counts']['tp'],99*rate)
+            self.assertEqual(v['counts']['fp'],100-rate)
+            self.assertEqual(sum(v['counts'].values()),10000)
+        self.assertEqual(len(self.s.attempts),n)
+        for value in [True, 0, 7, '5']:
+            with self.assertRaises(Problem):
+                self.send('set_prior',value=value)
+        self.assertEqual(self.send('new')['prevalence'],1)
+
     def test_probe_limit(self):
         for i in range(2):
             self.assertIn('every fraud',self.send(**rule(pool=('tp','fn')))['turn'])

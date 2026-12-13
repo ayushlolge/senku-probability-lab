@@ -5,7 +5,7 @@
             "name": "Senku · Start lesson",
             "type": "debugpy",
             "request": "launch",
-            "program": "${workspaceFolder}/server.py",
+            "program": "${workspaceFolder}/launch.py",
             "args": ["--open"],
             "console": "integratedTerminal"
         }

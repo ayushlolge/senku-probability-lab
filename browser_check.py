@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from importlib.util import find_spec
 from server import LocalServer, Handler, ROOT
 
 
@@ -57,6 +58,11 @@ def run(exe, url):
 
 
 if __name__ == "__main__":
+    if find_spec("playwright"):
+        from browser_live import main
+        main()
+        sys.exit(0)
+    print("Playwright missing. Running the legacy standard-library browser check.")
     with LocalServer(handler=CheckHandler) as app:
         app.done = threading.Event()
         threading.Thread(target=app.serve_forever, daemon=True).start()
