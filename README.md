@@ -1,17 +1,42 @@
-# Senku Probability Lab · First lesson build
+# Senku Probability Lab
 
-Run with Python 3.11+ and a current desktop browser. No pip packages or keys are required. Extract the entire ZIP and double-click Start_Senku.cmd on Windows. Alternatively run `python server.py --open` in this directory. If your browser does not open, visit http://127.0.0.1:8765/lesson while the console stays open. Stop with Ctrl+C. If port 8765 is occupied, close the previous instance first.
+This folder is the working repository for the local probability tutor. Open this folder in VS Code. Work on the files here and use Git history for previous versions. The ZIP files and documents in the parent folder are historical copies.
 
-Select Sound on for optional browser speech. Run the detector, select either fraction slot and click group cards to add or remove them. Choose both slots before submitting. Unsaved changes reset on refresh. The browser session cookie lets the server restore committed turns while the same server process runs. Closing it loses all history.
+## Run the lesson on Windows
 
-## Developer walkthrough
+Double-click **Start_Senku.cmd**. The first start creates a local Python environment when needed. Keep the console open and use the address printed there. The preferred port is 8765. If another process holds it, Senku picks a free port. Press Ctrl+C to stop.
 
-- Put Detected fraud and False alert on the bottom. Put False alert on top. Confirm that choice and double false alarms. The two counts that initially matched now differ. The review compares 99 and 198.
-- Retry with Detected fraud on top instead. Enter 99% to trigger a calculation hint, then enter 99/198.
-- Put Detected fraud and Missed fraud on the bottom to see the reversed-condition probe. Request a worked explanation at any time.
+Python 3.11 or newer with the standard library is sufficient. No external packages, provider keys or cloud accounts are required. In VS Code the optional Python debugger launches the same lesson with F5. Get the project running from PowerShell with these commands.
 
-## Scope and validation
+```powershell
+.\Setup.cmd
+.\.venv\Scripts\python.exe server.py --open
+```
 
-This is a standalone implementation from the specification. The A03/A04 archive was unavailable. The Python standard library provides temporary local transport. The lesson uses a single browser session with GET /api/session and POST /api/turns, not the final FastAPI contract. No persistent learner profile, open conversation, microphone, protected assessment or AI service. This is guided practice on one fixed problem. A retry is not an independent test.
+Enable Sound for optional narration. Run the detector and select a fraction slot, then tap groups to add or remove them. Try placing detected frauds and false alerts on the bottom, then false alerts alone on top. Confirm and double false alarms. Compare that with detected frauds on top, followed by a 99% estimate at calculation time.
 
-Run `python -m unittest -v` for exact lesson paths and in-memory HTTP request tests. Optional `python browser_check.py` exercises the real UI against a recorded Python path in headless Chrome. Pass a Chrome executable path if needed. Browser launch and live loopback were blocked during development. Check the actual layout, connection and speech locally before treating this as browser-verified.
+Committed work survives a refresh in the same browser session. Unsaved selections reset. Closing the server discards learning history. Keep this development service local.
+
+## Verify changes
+
+**Test_Senku.cmd** runs Python tests, the optional Node check when available and a real-browser smoke test. You can run each independently from the project root.
+
+| Command after setup | Checks |
+|---|---|
+| `.\.venv\Scripts\python.exe -m unittest discover -v` | Exact lesson decisions, request validation, retries, cookies and a live HTTP journey on an ephemeral loopback port |
+| `.\.venv\Scripts\python.exe client_check.py` | JavaScript controls and events with server-generated responses, using Node 20+ and a small simulated DOM |
+| `.\.venv\Scripts\python.exe browser_check.py` | Chrome or Edge exercises the live server in temporary profiles at two requested window sizes. An optional executable path selects a specific browser |
+
+Check real device audio separately. The browser test uses an isolated test server. Its test routes are absent from normal lesson runs.
+
+## Repository map
+
+- [Current implementation and next work](docs/STATUS.md)
+- [Product and engineering specification](docs/Senku_Specification_v4.md)
+- [Acceptance scenarios](docs/Senku_Acceptance_v4.md)
+- [Earlier design rationale](docs/Senku_Blueprint_v3.md)
+- [Lesson state and exact grading](lesson.py)
+- [Development server](server.py)
+- [Interface](web/index.html) · [Behaviour](web/app.js) · [Styles](web/style.css)
+
+Use the specification for intended behaviour. Check STATUS for what actually ships. Review `git status` and `git diff` before committing related files together. The annotated working history starts at the lightweight tag `a05-baseline`. Keep learner records, caches, private credentials and environments outside commits.

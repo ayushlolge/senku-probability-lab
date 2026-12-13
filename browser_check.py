@@ -1,52 +1,75 @@
-"""Run the actual UI against a recorded Python lesson using a temporary Chrome profile."""
-import json
-import subprocess
-import tempfile
-import sys
+"""Exercise the real local application with a disposable Chrome or Edge profile."""
 from pathlib import Path
-from test_lesson import Lesson, request, rule
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+from server import LocalServer, Handler, ROOT
 
-chrome=Path(sys.argv[1]) if len(sys.argv)>1 else Path(r'C:\Program Files\Google\Chrome\Application\chrome.exe')
-lesson=Lesson()
-views=[lesson.public()]
-events=[dict(type='run',value=''),rule('fp'),dict(type='confirm'),dict(type='change',value='')]
-for event in events:
-    views.append(lesson.apply(request(views[-1],event)))
-web=Path(__file__).parent/'web'
-html=(web/'index.html').read_text('utf8')
-html=html.replace('<link rel="stylesheet" href="/style.css">','<style>'+(web/'style.css').read_text('utf8')+'</style>').replace('<script defer src="/app.js"></script>','')
-js='const states='+json.dumps(views)+', events='+json.dumps(events)+r""";
-window.fetch=async (url,options)=>{
- if(url==='/api/turns'){
-   const got=JSON.parse(options.body).event, expected=events.shift()
-   if(Object.keys(expected).some(k=>JSON.stringify(got[k])!==JSON.stringify(expected[k])))throw Error('incorrect event')
- }
- return {ok:true,status:200,json:async()=>states.shift()}
-}
-"""+(web/'app.js').read_text('utf8')+r"""
-const pause=()=>new Promise(done=>setTimeout(done,30))
-async function check(){
- for(const id of ['.go','#tp','#fp','#part','#fp','.go','.go','.go']){
-   await pause()
-   if(document.documentElement.scrollWidth>innerWidth)throw Error('overflow')
-   const b=document.querySelector(id)
-   if(!b||b.disabled)throw Error('control '+id)
-   b.click()
- }
- await pause()
- if(!document.querySelector('.solution')?.textContent.includes('1/3')||states.length||events.length)throw Error('unexpected finish')
- document.body.setAttribute('data-check','passed')
-}
-check().catch(e=>document.body.setAttribute('data-check',String(e)))
-"""
-with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
-    page=Path(temp)/'check.html'
-    page.write_text(html.replace('</body>', '<script>'+js+'</script></body>'),encoding='utf8')
-    for size in ['1280,900','360,820']:
-        out=subprocess.run([str(chrome),'--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
-                            '--user-data-dir='+temp+'/profile','--window-size='+size,'--virtual-time-budget=3000',
-                            '--dump-dom',page.as_uri()],capture_output=True,timeout=16)
-        if b'data-check="passed"' not in out.stdout:
-            print(out.stderr[-450:],out.stdout.partition(b'<body')[2][:180])
-            raise SystemExit(1)
-        print(size,'passed')
+
+class CheckHandler(Handler):
+    def do_GET(self):
+        if self.authorized() and self.path == "/check":
+            self.server.done.clear()
+            html = (ROOT/"index.html").read_bytes()
+            html = html.replace(b"</body>", b'<img hidden alt="" src="/hold"></body>')
+            self.send(html.replace(b"</head>", b'<script defer src="/check.js"></script></head>'),
+                      mime="text/html")
+        elif self.authorized() and self.path == "/hold":
+            self.server.done.wait(14)
+            self.send(b'<svg xmlns="http://www.w3.org/2000/svg"/>', mime="image/svg+xml")
+        elif self.authorized() and self.path == "/complete":
+            self.server.done.set()
+            self.send({})
+        elif self.authorized() and self.path == "/check.js":
+            self.send(Path(__file__).with_name("check.js").read_bytes(), mime="text/javascript")
+        else:
+            super().do_GET()
+
+
+def browsers():
+    if len(sys.argv)>1:
+        yield Path(sys.argv[1])
+        return
+    for base in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+        if base in os.environ:
+            for suffix in ("Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"):
+                yield Path(os.environ[base])/suffix
+    for name in ["chromium","google-chrome","microsoft-edge"]:
+        if shutil.which(name):
+            yield Path(shutil.which(name))
+
+
+def run(exe, url):
+    for size in ("1280,900", "360,820"):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
+            result = subprocess.run([str(exe),"--headless","--disable-gpu","--no-first-run",
+                "--no-default-browser-check","--user-data-dir="+temp,"--window-size="+size,
+                "--dump-dom",url],capture_output=True,timeout=25)
+            if b'data-check="passed"' not in result.stdout:
+                print(exe.name, size, "exit", result.returncode, result.stderr[-400:],
+                      result.stdout.partition(b"<body")[2][:200])
+                return False
+            print(exe.name, size, "passed")
+    return True
+
+
+if __name__ == "__main__":
+    with LocalServer(handler=CheckHandler) as app:
+        app.done = threading.Event()
+        threading.Thread(target=app.serve_forever, daemon=True).start()
+        try:
+            for candidate in browsers():
+                if not candidate.is_file():
+                    continue
+                try:
+                    if run(candidate, "http://"+app.host+"/check"):
+                        break
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    print(exc)
+            else:
+                sys.exit("Browser check incomplete. Run python browser_check.py with a Chrome or Edge executable path.")
+        finally:
+            app.shutdown()

@@ -14,8 +14,8 @@ FILES = {"/": ("index.html","text/html"), "/lesson": ("index.html","text/html"),
 
 
 class LocalServer(ThreadingHTTPServer):
-    def __init__(self, port=0):
-        super().__init__(("127.0.0.1",port), Handler)
+    def __init__(self, port=0, handler=None):
+        super().__init__(("127.0.0.1",port), handler or Handler)
         self.sessions = {}
         self.guard = threading.Lock()
         self.host = f"127.0.0.1:{self.server_port}"
@@ -86,7 +86,14 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     import sys
-    with LocalServer(8765) as app:
+    try:
+        server = LocalServer(8765)
+    except OSError as exc:
+        import errno
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        server = LocalServer()
+    with server as app:
         url = "http://"+app.host+"/lesson"
         print(f"Senku is running at {url}\nKeep this window open. Press Ctrl+C to stop.",flush=True)
         if "--open" in sys.argv:
