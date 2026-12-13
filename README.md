@@ -2,6 +2,12 @@
 
 This folder is the working repository for the local probability tutor. Open this folder in VS Code. Work on the files here and use Git history for previous versions. The ZIP files and documents in the parent folder are historical copies.
 
+## Public preview
+
+The GitHub-connected FastAPI deployment uses app.py at the repository root. It serves the lesson at / and /lesson, with the health check at /api/v1/health. The public app serves only the named web files and API routes. It has no access to the local learner database.
+
+The hosted version keeps a browser-local record of up to 500 moves. Each turn sends that record to the server to reconstruct guided practice. Questions are processed for the current reply. The saved record only keeps their effect on hints. Reset progress clears this browser's record. Do not enter personal information. This demo has no accounts, cross-device syncing or secure grading. Use browser_hosted.py for the local preview regression tests.
+
 ## Run the lesson on Windows
 
 On a new installation, double-click **Install_Senku.cmd** once. It installs the tested dependencies into .venv, runs the live tests, saves Senku-check.log and opens the lesson on success. For everyday use double-click **Start_Senku.cmd**. Keep the console open and use the address printed there. The preferred port is 8765. If another process holds it, Senku picks a free port. Press Ctrl+C to stop. Restart after source changes, since the API loads its assets at startup.

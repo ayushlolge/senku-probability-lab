@@ -71,7 +71,7 @@ document.getElementById('deleteProgress').onclick=async()=>{
   $('cancelReset').disabled=true
   try{
     const body={session_id:state.session_id,revision:state.revision,confirm:'delete-progress'}
-    const response=await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},
+    const response=await lessonRequest('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify(body),signal:AbortSignal.timeout(8000)})
     if(!response.ok){
       $('resetError').textContent=(await response.json()).error||'Reload to check your progress.'

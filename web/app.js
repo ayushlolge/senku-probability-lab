@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id)
+const lessonRequest = typeof hostedRequest === 'function' ? hostedRequest : fetch
 const names = {tp:'Detected fraud', fp:'False alert', fn:'Missed fraud', tn:'Legitimate · no alert'}
 const phases = {predict:'01  /  Predict', construct:'02  /  Construct', calculate:'03  /  Calculate', clarify:'03  /  Confirm', contrast:'04  /  Compare', review:'Review',predict_prior:'05  /  New population',explore:'06  /  Explore'}
 let state, draft, role='pool', busy=false, sound=false, pending=null
@@ -231,7 +232,7 @@ function render(next,announce=true){
   if(announce&&sound)speak()
 }
 async function load(){
-  const response=await fetch('/api/session',{cache:'no-store'})
+  const response=await lessonRequest('/api/session',{cache:'no-store'})
   if(!response.ok)throw Error()
   render(await response.json(),false)
 }
@@ -245,15 +246,15 @@ async function send(event){
   if(!pending)frozenControls=[...document.querySelectorAll('main button,main input')].filter(b=>b.id!=='repeat'&&!b.disabled)
   frozenControls.forEach(b=>b.disabled=true)
   try{
-    const r=await fetch('/api/turns',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request),signal:AbortSignal.timeout(8000)})
+    const r=await lessonRequest('/api/turns',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request),signal:AbortSignal.timeout(15000)})
     const data=await r.json()
     const retry=!!pending
     pending=null
     if(r.ok&&request.event.type==='ask'&&retry){
-      const latest=await fetch('/api/session',{cache:'no-store'})
+      const latest=await lessonRequest('/api/session',{cache:'no-store'})
       if(!latest.ok)throw Error()
       const current=await latest.json()
-      if(current.session_id!==data.session_id||current.revision!==data.revision){
+      if((lessonRequest===fetch&&current.session_id!==data.session_id)||current.revision!==data.revision){
         render(current,false)
         return
       }
@@ -284,14 +285,14 @@ async function send(event){
     }else if(r.ok&&innerWidth<=820)$(challengeStages[state.phase]?'lab':state.phase==='construct'?'groups':'speech').scrollIntoView({block:'start'})
   }catch{
     pending=request
-    $('error').textContent='No reply. Keep the server running. '
+    $('error').textContent=lessonRequest===fetch?'No reply. Keep the server running. ':'No reply. Check your connection and browser storage. '
     button($('error'),'Retry same move',()=>send(event))
   }finally{
     busy=false
     if(!pending)frozenControls.forEach(b=>b.disabled=false)
   }
 }
-load().catch(()=>{$('speech').textContent='Unable to connect. Start the local server and reload this page.'})
+load().catch(()=>{$('speech').textContent=lessonRequest===fetch?'Unable to connect. Start the local server and reload this page.':'Could not load this lesson. Check your connection and browser storage, then reload.'})
 
 function renderChallenge(p){
   const board=$('lab'), camera=!!state.case
