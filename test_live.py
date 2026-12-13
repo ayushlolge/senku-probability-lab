@@ -36,7 +36,7 @@ class LiveLesson(unittest.TestCase):
             self.assertTrue(self.get(path))
         view = json.loads(self.get("/api/session"))
         self.assertNotIn("counts", view)
-        for move in [dict(type="run", value="50%"), rule("fp"),
+        for move in [dict(type="topic",value="detector"),dict(type="run", value="50%"), rule("fp"),
                      dict(type="confirm"), dict(type="change", value=""),
                      dict(type="start_prior"), dict(type="predict_prior",value="50%"),
                      dict(type="set_prior",value=5)]:
@@ -44,7 +44,7 @@ class LiveLesson(unittest.TestCase):
             view = self.post(payload)
             self.assertEqual(self.post(payload), view)
             self.assertEqual(json.loads(self.get("/api/session")), view)
-        self.assertEqual(view["revision"], 7)
+        self.assertEqual(view["revision"], 8)
         self.assertEqual(view["counts"]["fp"], 95)
         self.assertIn("99/118", view["result"])
 

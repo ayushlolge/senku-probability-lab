@@ -4,7 +4,7 @@ The baseline tag a05-baseline records the nine original files of the isolated A0
 
 ## Available
 
-- One local detector lesson, exact rational arithmetic, optional prediction and two-slot group construction.
+- Dice, cards and coloured balls are the main examples. Each supports outcome selection, exact fractions and reversing the question. The detector remains an optional application.
 - A bounded probe sequence for condition reversal, excluded groups, false alerts and calculation errors. The false-alert comparison doubles only the false alarm rate.
 - On-demand worked answer, speech output when supported, disputed selection history, per-session revisions and idempotent retries.
 - A prediction followed by a comparison of 1%, 2%, 5% and 10% fraud prevalence. The original detector settings are restored before prediction. Exploratory changes are ungraded.
@@ -16,7 +16,7 @@ The baseline tag a05-baseline records the nine original files of the isolated A0
 
 Python 3.13 and the installed dependencies are in the local environment. The Windows installer reached PyPI from the normal user session. The managed shell had DNS resolution failures. The local service and browser tests run without further network downloads once installed.
 
-All 20 Python tests and the Node replay passed. Chrome via Playwright passed both 1280×900 keyboard and 360×820 emulated touch flows over FastAPI, including refresh, both contrasts, the design boundary, camera corrections and arithmetic help. Physical phone, screen reader and audio checks remain open.
+All 24 Python tests and the Node replay passed. Chrome via Playwright passed both 1280×900 keyboard and 360×820 emulated touch flows over FastAPI, including dice, cards, bag weights, refresh, both contrasts, the design boundary, camera corrections and arithmetic help. Physical phone, screen reader and audio checks remain open.
 
 ## Next development targets
 

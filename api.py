@@ -11,7 +11,8 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import uvicorn
 
-from lesson import Lesson, Problem
+from lesson import Problem
+from examples import Studio
 from server import FILES, ROOT
 
 
@@ -54,7 +55,7 @@ def create_app(host: str):
         if token in sessions:
             return sessions[token].public()
         token = secrets.token_urlsafe(32)
-        sessions[token] = lesson = Lesson()
+        sessions[token] = lesson = Studio()
         response = JSONResponse(lesson.public())
         response.set_cookie(cookie, token, httponly=True, samesite="strict")
         return response

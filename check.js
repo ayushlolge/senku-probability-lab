@@ -14,6 +14,7 @@
   }
   try {
     for (const [stage,buttons] of [
+      ['Keep',['#topic-detector']],
       ['Predict',['.go']],
       ['Construct',['#tp','#fp','#part','#fp','.go']],
       ['Confirm',['.go']],

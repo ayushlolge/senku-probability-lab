@@ -1,0 +1,43 @@
+#topics{display:flex;gap:6px;margin-bottom:24px;flex-wrap:wrap}
+#topics button{border:1px solid transparent;background:transparent;border-radius:24px;padding:8px 18px}
+#topics button:hover{background:#e1ede2}
+#topics [aria-current=page]{background:#164b42;color:#fff}
+#lab p.context{font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:#526960;margin:12px 0 20px}
+#lab h2{line-height:1.34}
+.sample{display:grid;gap:6px}
+.dice{grid-template-columns:repeat(6,1fr)}
+.sample button{padding:0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6%;border-radius:9px}
+.sample button:disabled{opacity:1;cursor:default}
+.sample button.outside{opacity:.2}
+.sample button.inside{background:#f1f6ea;border-color:#97b292}
+.sample button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #126351;background:#d4f3d9;border-color:#126351}
+.dice button{aspect-ratio:1.72}
+.die{width:34%;max-width:32px;aspect-ratio:1;border-radius:22%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5%;gap:8%;box-shadow:inset 0 -2px #0002}
+.green{background:#116456}.gold{background:#ffc65f}
+.die i{background:white;border-radius:50%}.gold i{background:#724217}
+.tally{text-align:center;color:#346559;margin-top:16px;font-size:15px;font-weight:600}
+.cards{grid-template-columns:repeat(13,minmax(0,1fr));gap:4px}
+.cards button{flex-direction:column;aspect-ratio:.66;font:600 17px/1 Georgia;border-radius:6px}
+.cards span{font-size:20px}
+.warm{color:#b73d39}
+.shortcuts{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px;font-size:13px;gap:4px}
+.shortcuts button{padding:7px 11px;font-size:16px}
+.bagModel,.bags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center;font-size:14px}
+.bagModel>div{background:#faf5e7;border-radius:12px 12px 36px 36px;padding:16px 4px;margin-bottom:12px}
+.bagModel strong{font:24px Georgia}
+.marbles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:145px;margin:12px auto;padding:0 6px}
+.marbles i{aspect-ratio:1;border-radius:50%;box-shadow:inset 2px 3px 3px #fff5,inset -2px -2px 3px #0002}
+.redBall{background:#c9463b}.blueBall{background:#356eae}
+.bags{grid-auto-flow:column;grid-template-rows:auto auto}
+.bags button{padding:10px;flex-direction:column;font-weight:400}
+.bags strong{font-size:18px}
+#actions .choices{margin-top:8px}
+@media(max-width:1050px){.cards{grid-template-columns:repeat(7,1fr)}.cards button:nth-child(13n+1){grid-column:1}.cards button{aspect-ratio:1.14;flex-direction:row;gap:2px}}
+@media(max-width:600px){
+ #topics{gap:1px;margin-bottom:14px;justify-content:space-between}
+ #topics button{font-size:13px;padding:7px 9px}
+ .dice{gap:3px}.dice button{min-height:40px;aspect-ratio:auto}
+ .die{width:42%}.cards button{min-height:36px;font-size:14px}.cards span{font-size:16px}
+ .shortcuts button{padding:6px 9px}.bagModel,.bags{gap:6px}
+ #actions .choices button{font-size:12px}
+}

@@ -6,10 +6,12 @@ import webbrowser
 from pathlib import Path
 from http.cookies import SimpleCookie
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from lesson import Lesson, Problem
+from lesson import Problem
+from examples import Studio
 
 ROOT = Path(__file__).parent / "web"
 FILES = {"/": ("index.html","text/html"), "/lesson": ("index.html","text/html"),
+         "/examples.js": ("examples.js","text/javascript"), "/examples.css": ("examples.css","text/css"),
          "/style.css": ("style.css","text/css"), "/app.js": ("app.js","text/javascript")}
 
 
@@ -58,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(session.public())
             secret = secrets.token_urlsafe(32)
             with self.server.guard:
-                self.server.sessions[secret] = session = Lesson()
+                self.server.sessions[secret] = session = Studio()
             return self.send(session.public(),cookie=secret)
         self.send({},404)
 

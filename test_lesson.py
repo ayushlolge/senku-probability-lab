@@ -127,6 +127,7 @@ class Wire(unittest.TestCase):
             self.assertIn(b'200 OK',query(url)[0])
         h,b=query('/api/session')
         cookie=h.split(b'Set-Cookie: ')[1].split(b';')[0].decode()
+        _,b=query('/api/turns',request(json.loads(b),dict(type='topic',value='detector')),cookie)
         move=request(json.loads(b),dict(type='run',value=''))
         self.assertIn(b'404',query('/api/turns',move)[0])
         self.assertIn(b'403',query('/api/turns',move,cookie,'https://example.org')[0])

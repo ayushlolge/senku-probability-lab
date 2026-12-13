@@ -125,6 +125,16 @@ function render(next,announce=true){
   const previous=state
   state=next
   const p=state.phase
+  if(state.topic){
+    renderTopics()
+    if(state.topic!=='detector'){
+      renderExample()
+      if(announce&&sound)speak()
+      return
+    }
+    document.querySelector('h1').textContent='The detector paradox'
+    $('caption').textContent='Modelled counts · Routes are schematic'
+  }
   $('lab').hidden=!challengeStages[p]
   $('detector').hidden=!!challengeStages[p]
   $('lab').replaceChildren()
@@ -245,6 +255,9 @@ async function send(event){
     if(!r.ok)$('error').textContent=data.error||'Reload to resume the current session.'
     if(r.ok&&event.type==='set_prior'){
       document.querySelector('.choices [aria-pressed="true"]').focus({preventScroll:true})
+    }else if(r.ok&&state.topic&&state.topic!=='detector'){
+      if(event.type==='topic')$('topics').scrollIntoView({block:'nearest'})
+      else if(innerWidth<=820)$(state.phase==='number'?'speech':'lab').scrollIntoView({block:'start'})
     }else if(r.ok&&innerWidth<=820)$(challengeStages[state.phase]?'lab':state.phase==='construct'?'groups':'speech').scrollIntoView({block:'start'})
   }catch{
     pending=request

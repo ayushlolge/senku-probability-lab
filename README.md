@@ -14,7 +14,9 @@ Use Python 3.11 or newer. The tested environment is Windows with Python 3.13, Fa
 .\.venv\Scripts\python.exe launch.py --open
 ```
 
-Enable Sound for optional narration. Run the detector and select a fraction slot, then tap groups to add or remove them. Try placing detected frauds and false alerts on the bottom, then false alerts alone on top. Confirm and double false alarms. Compare that with detected frauds on top, followed by a 99% estimate at calculation time.
+Start with **Dice**. Keep the rolls that total eight, mark the ones with two even dice and enter the fraction. Reverse the question to see which rolls stay in the denominator. Try **Cards** for hearts and face cards, then **Two bags** to vary how often each bag is chosen. Switching examples preserves submitted work within the current session. Enable Sound for optional narration.
+
+For the optional detector, choose **Application**. Run the detector and select a fraction slot, then tap groups to add or remove them. Try placing detected frauds and false alerts on the bottom, then false alerts alone on top. Confirm and double false alarms. Compare that with detected frauds on top, followed by a 99% estimate at calculation time.
 
 From review choose **Change the fraud rate**. Predict how a 10% fraud rate affects alerts, then compare four populations using the same detector. Bars show the proportions within each alert pool. Counts are displayed beside each comparison.
 

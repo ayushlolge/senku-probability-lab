@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Senku · The detector paradox</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<title>Senku · Probability Lab</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/examples.css"><script defer src="/examples.js"></script><script defer src="/app.js"></script></head>
 <body><header><div class="brand"><svg viewBox="0 0 40 40" width="36" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#0b6356"/><path d="M29 11H17a5 5 0 0 0 0 10h6a4 4 0 0 1 0 8H11" stroke="#efffb6" stroke-width="4" fill="none"/><circle cx="29" cy="11" r="3" fill="#fff"/></svg>senku</div><div class="course">Probability Lab</div><button id="sound" aria-pressed="false">Sound off</button><button id="stop" hidden>Stop</button></header>
-<main><div class="intro"><div><small>Investigation 01 &nbsp; / &nbsp; Conditional probability</small><h1>The detector paradox</h1></div><div id="stage"></div></div>
+<main><nav id="topics" aria-label="Choose an example"></nav>
+<div class="intro"><div><small>Probability Lab &nbsp; / &nbsp; Conditional probability</small><h1>Two dice, one clue</h1></div><div id="stage"></div></div>
 <div class="layout">
 <section class="board" id="lab" hidden aria-label="Experiment workspace"></section>
-<section class="board" id="detector" aria-label="Detector workspace"><div class="row"><h2>Payment detector</h2><span id="status"></span></div>
+<section class="board" id="detector" aria-label="Detector workspace" hidden><div class="row"><h2>Payment detector</h2><span id="status"></span></div>
 <div class="rates"><div><b>1%</b>Fraud rate</div><div><b>99%</b>Fraud caught</div><div><b id="rate">1%</b>False alarm rate</div></div>
 <div id="diagram"><div class="source"><strong>10,000</strong> payments</div>
 <svg class="wires" viewBox="0 0 440 50" preserveAspectRatio="none" aria-hidden="true"><path d="M220 0V10Q220 25 205 25H125Q110 25 110 40V50 M220 0V10Q220 25 235 25H315Q330 25 330 40V50"/></svg>
@@ -18,5 +19,5 @@
 <p id="speech" aria-live="polite">Preparing the experiment…</p>
 <form id="actions"></form><div role="alert" id="error"></div>
 <button id="help" hidden>Show me how</button>
-</aside></div><footer>Modelled counts · Routes are schematic <span>Local session · Guided practice</span></footer>
+</aside></div><footer><span id="caption">Equally likely outcomes</span><span>Local session · Guided practice</span></footer>
 </main></body></html>
