@@ -3,7 +3,7 @@ import json
 import unittest
 from types import SimpleNamespace
 from uuid import uuid4
-from threading import Lock
+from storage import LessonStore
 from unittest.mock import patch
 from lesson import Lesson, Problem
 from server import Handler
@@ -112,7 +112,8 @@ class Teaching(unittest.TestCase):
 
 class Wire(unittest.TestCase):
     def test_http(self):
-        server=SimpleNamespace(host='127.0.0.1:8765',guard=Lock(),sessions={})
+        server=SimpleNamespace(host='127.0.0.1:8765',store=LessonStore())
+        self.addCleanup(server.store.close)
         def query(path,body=None,cookie='',origin='http://127.0.0.1:8765'):
             raw=json.dumps(body).encode() if body else b''
             head=(f"{'POST' if body else 'GET'} {path} HTTP/1.0\r\nHost: {server.host}\r\n"

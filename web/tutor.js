@@ -53,6 +53,7 @@ function resetTutor(){
   $('ask').hidden=!state.allowed.includes('ask')
   $('tutor').hidden=true
   $('topics').inert=false
+  $('progress').inert=false
   $('speech').hidden=actions.hidden=false
   $('question').value=''
   $('answer').textContent=''
@@ -86,6 +87,7 @@ function pauseLesson(){
   $('error').textContent=''
   $('ask').hidden=$('speech').hidden=actions.hidden=true
   $('topics').inert=true
+  $('progress').inert=true
   $('tutor').hidden=false
   $('voice').hidden=!Recognition
   $('lab').classList.add('inspecting')

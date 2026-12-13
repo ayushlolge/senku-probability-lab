@@ -8,6 +8,7 @@ import webbrowser
 from urllib.request import build_opener, ProxyHandler
 
 from server import LocalServer
+from storage import profile_path
 
 
 def has_api():
@@ -15,8 +16,8 @@ def has_api():
 
 
 @contextmanager
-def offline(port):
-    with LocalServer(port) as server:
+def offline(port, path=None):
+    with LocalServer(port,path=path) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             yield "http://"+server.host
@@ -33,11 +34,11 @@ def main():
         print("Offline mode. Run Install_Senku.cmd for FastAPI and browser tests.")
     with ExitStack() as stack:
         try:
-            url=stack.enter_context(start(8765))
+            url=stack.enter_context(start(8765,path=profile_path()))
         except OSError as exc:
             if exc.errno != errno.EADDRINUSE and getattr(exc,"winerror",None) != 10048:
                 raise
-            url=stack.enter_context(start(0))
+            url=stack.enter_context(start(0,path=profile_path()))
         lesson = url + "/lesson"
         with build_opener(ProxyHandler({})).open(lesson, timeout=5) as response:
             if response.status != 200 or b"/app.js" not in response.read():

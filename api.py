@@ -1,5 +1,5 @@
 """FastAPI transport for the existing lesson protocol, run through launch.py."""
-import secrets
+import asyncio
 from contextlib import contextmanager
 import json
 import socket
@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import uvicorn
 
 from lesson import Problem
-from examples import Studio
+from storage import LessonStore
 from server import FILES, ROOT
 
 
@@ -26,10 +26,9 @@ class Turn(BaseModel):
     event: dict
 
 
-def create_app(host: str):
+def create_app(host: str, store):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    sessions = {}
-    cookie = "senku_" + host.rsplit(":", 1)[1]
+    cookie = store.cookie
 
     @app.middleware("http")
     async def boundaries(request: Request, call_next):
@@ -47,24 +46,23 @@ def create_app(host: str):
 
     @app.get("/api/v1/health")
     async def health():
-        return {"status":"ok", "transport":"fastapi", "storage":"memory"}
+        return {"status":"ok", "transport":"fastapi", "storage":"sqlite"}
 
     @app.get("/api/session")
     async def session(request: Request):
         token = request.cookies.get(cookie)
-        if token in sessions:
-            return sessions[token].public()
-        token = secrets.token_urlsafe(32)
-        sessions[token] = lesson = Studio()
-        response = JSONResponse(lesson.public())
-        response.set_cookie(cookie, token, httponly=True, samesite="strict")
+        try:
+            view, token = await asyncio.to_thread(store.open, token)
+        except Problem as exc:
+            return JSONResponse({"error":str(exc)},exc.status)
+        response = JSONResponse(view)
+        response.set_cookie(cookie, token, max_age=31536000, path="/api", httponly=True, samesite="strict")
         return response
 
     @app.post("/api/turns")
+    @app.post("/api/reset")
     async def turns(request: Request):
-        lesson = sessions.get(request.cookies.get(cookie))
-        if lesson is None:
-            return JSONResponse({"error":"Session expired. Reload the lesson."},404)
+        token = request.cookies.get(cookie)
         if request.headers.get("content-type","").split(";")[0].strip().lower() != "application/json":
             return JSONResponse({"error":"JSON required."},415)
         raw = bytearray()
@@ -74,8 +72,9 @@ def create_app(host: str):
             raw.extend(chunk)
         try:
             data = json.loads(raw.decode("utf-8"))
-            # No await within this state transition. One event loop owns the sessions.
-            return lesson.apply(Turn.model_validate(data).model_dump())
+            if request.url.path == "/api/reset":
+                return await asyncio.to_thread(store.reset, token, data)
+            return await asyncio.to_thread(store.submit, token, Turn.model_validate(data).model_dump())
         except Problem as exc:
             return JSONResponse({"error":str(exc)},exc.status)
         except ValidationError:
@@ -95,12 +94,13 @@ def create_app(host: str):
 
 
 @contextmanager
-def running_api(port=0):
+def running_api(port=0, path=None):
     """Reserve the actual port before binding cookies, origin checks and test URLs."""
-    with socket.socket() as sock:
+    from contextlib import closing
+    with socket.socket() as sock, closing(LessonStore(path)) as store:
         sock.bind(("127.0.0.1", port))
         host = f"127.0.0.1:{sock.getsockname()[1]}"
-        config = uvicorn.Config(create_app(host), host="127.0.0.1",
+        config = uvicorn.Config(create_app(host, store), host="127.0.0.1",
                                 port=sock.getsockname()[1], log_level="warning",
                                 proxy_headers=False, ws="none", lifespan="off")
         service = uvicorn.Server(config)

@@ -117,12 +117,13 @@ class Lesson:
             if digest != old:
                 raise Problem("That event already has a different response.", 409)
             return view
+        current = self.public()
         if (type(request["revision"]) is not int or
-            any(request[k] != self.public()[k] for k in ("session_id","task_id","revision","snapshot_id"))):
+            any(request[k] != current[k] for k in ("session_id","task_id","revision","snapshot_id"))):
             raise Problem("The lesson has changed. Check the latest board.", 409)
         if ev["type"] not in self.legal():
             raise Problem("This move is unavailable here.", 403)
-        if self.revision >= 500:
+        if len(self.receipts) >= 500:
             raise Problem("Start a new session to continue.", 409)
         reply = self.step(ev)
         self.revision += 1

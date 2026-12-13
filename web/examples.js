@@ -6,12 +6,86 @@ const colors={r:'Red',b:'Blue'}
 
 function renderTopics(){
   resetTutor()
+  renderProgress()
   const nav=$('topics')
   nav.replaceChildren()
   for(const [key,title] of Object.entries(topicNames)){
     const b=button(nav,title,()=>{if(key!==state.topic)send({type:'topic',value:key})})
     b.id='topic-'+key
     b.setAttribute('aria-current',key===state.topic?'page':'false')
+  }
+}
+
+function startPractice(){
+  const plan=state.progress.next
+  $('progress').open=false
+  if(plan.resume&&plan.topic===state.topic){
+    const field=$('mixGuess')||actions.querySelector('input,button:not(:disabled)')
+    field?.focus()
+    return
+  }
+  send({type:'target_practice'})
+}
+
+function renderProgress(){
+  const profile=state.progress
+  $('progress').hidden=!profile
+  if(!profile)return
+  const skills=$('skills'), suggestion=$('suggestion')
+  skills.replaceChildren()
+  suggestion.replaceChildren()
+  for(const row of profile.rows){
+    const item=document.createElement('div')
+    item.dataset.status=row.status
+    const title=document.createElement('strong')
+    title.textContent=row.title
+    const label=document.createElement('span')
+    label.textContent=row.label
+    const note=document.createElement('div')
+    note.textContent=row.topic?topicNames[row.topic]+' · '+row.rounds+(row.rounds===1?' round':' rounds'):''
+    item.append(title,label,note)
+    skills.append(item)
+  }
+  const plan=profile.next
+  if(plan){
+    const text=document.createElement('p')
+    const title=document.createElement('strong')
+    title.textContent=plan.title+' · '+plan.context
+    text.append(title,document.createElement('br'),plan.reason)
+    suggestion.append(text)
+    button(suggestion,plan.resume?'Continue lesson':'Start practice',startPractice).id='nextPractice'
+  }else suggestion.textContent='Finish a step to get a practice suggestion.'
+}
+
+document.getElementById('clearProfile').onclick=()=>{
+  if(busy||pending)return
+  stop()
+  $('resetError').textContent=''
+  $('confirmReset').showModal()
+}
+document.getElementById('cancelReset').onclick=()=>$('confirmReset').close()
+document.getElementById('deleteProgress').onclick=async()=>{
+  if(busy||pending)return
+  busy=true
+  $('deleteProgress').disabled=true
+  $('cancelReset').disabled=true
+  try{
+    const body={session_id:state.session_id,revision:state.revision,confirm:'delete-progress'}
+    const response=await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body),signal:AbortSignal.timeout(8000)})
+    if(!response.ok){
+      $('resetError').textContent=(await response.json()).error||'Reload to check your progress.'
+      return
+    }
+    $('confirmReset').close()
+    $('progress').open=false
+    await load()
+  }catch{
+    $('resetError').textContent='Could not confirm the reset. Reload to check your progress.'
+    if(!$('confirmReset').open)$('error').textContent=$('resetError').textContent
+  }finally{
+    busy=false
+    $('deleteProgress').disabled=$('cancelReset').disabled=false
   }
 }
 
@@ -169,6 +243,7 @@ function renderExample(){
   $('error').textContent=''
   $('speech').textContent=state.turn
   $('stage').textContent=title[phase]+(state.check?' · Quick check':'')
+  if(state.practice)$('stage').textContent='Practice · '+$('stage').textContent
   actions.replaceChildren()
   actions.onsubmit=e=>e.preventDefault()
   board.hidden=false
@@ -260,6 +335,8 @@ function renderExample(){
     const next=topic==='dice'?'cards':topic==='cards'?'bags':'dice'
     button(actions,'Explore '+topicNames[next],()=>send({type:'topic',value:next}),'secondary')
     button(actions,'Try this again',()=>send({type:'repeat_case'}),'restart')
+    const plan=state.progress.next
+    if(plan)button(actions,(plan.resume?'Continue':'Practise')+' · '+plan.title+' · '+plan.context,startPractice,'practiceLink')
   }
   if(phase!=='done')button(actions,'Show me how',()=>send({type:'show'}),'secondary')
   paintSelection()

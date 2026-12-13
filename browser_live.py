@@ -1,6 +1,7 @@
 """Test Senku over loopback in clean browser contexts. No test hooks in the page."""
 from pathlib import Path
 import sys
+import tempfile
 from playwright.sync_api import sync_playwright, expect, Error
 from launch import has_api, offline
 
@@ -293,6 +294,57 @@ def interruption_checks(browser, url):
         context.close()
 
 
+def restart_checks(browser, start):
+    """The same browser cookie must restore one profile on a new port and server."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp)/"restart.sqlite3"
+        context = browser.new_context(viewport={"width":360,"height":820},has_touch=True)
+        page = context.new_page()
+        page.set_default_timeout(6000)
+        try:
+            with start(0,path=path) as url:
+                page.goto(url+"/lesson")
+                page.locator("#out-26").tap()
+                page.locator(".go").tap()
+                expect(page.locator("#check-26")).to_be_visible()
+                assert any(c["httpOnly"] and c["expires"]>0 for c in context.cookies())
+            with offline(0,path=path) as url:
+                page.goto(url+"/lesson")
+                expect(page.locator("#check-26")).to_be_visible()
+                expect(page.locator("#out-26")).to_have_attribute("aria-pressed","true")
+                page.locator("#progress summary").tap()
+                expect(page.locator("#skills")).to_contain_text("Revisit")
+                if page.locator("html").evaluate("(el) => el.scrollWidth > el.clientWidth"):
+                    raise AssertionError("Profile layout overflow")
+                page.locator("#nextPractice").tap()
+                page.locator("#actions .restart").tap()
+                for tile in ["35","44","53","62"]:
+                    page.locator("#out-"+tile).tap()
+                page.locator(".go").tap()
+                expect(page.locator("#stage")).to_contain_text("Mark")
+            with start(0,path=path) as url:
+                page.goto(url+"/lesson")
+                page.locator("#progress summary").tap()
+                expect(page.locator("#skills")).to_contain_text("Corrected")
+                page.locator("#nextPractice").tap()
+                expect(page.locator("#stage")).to_contain_text("Practice")
+                expect(page.locator("#topic-cards")).to_have_attribute("aria-current","page")
+                page.locator("#progress summary").tap()
+                page.locator("#clearProfile").tap()
+                page.locator("#cancelReset").tap()
+                expect(page.locator("#skills")).to_contain_text("Corrected")
+                page.locator("#clearProfile").tap()
+                page.locator("#deleteProgress").tap()
+                expect(page.locator("#topic-dice")).to_have_attribute("aria-current","page")
+                page.reload()
+                page.locator("#progress summary").tap()
+                expect(page.locator("#skills [data-status=new]")).to_have_count(4)
+                expect(page.locator("#nextPractice")).to_have_count(0)
+                print("PASS restart, saved practice and confirmed reset", flush=True)
+        finally:
+            context.close()
+
+
 def main():
     if has_api():
         from api import running_api as start
@@ -312,6 +364,7 @@ def main():
             try:
                 print("Testing",opts or "Playwright Chromium")
                 interruption_checks(browser,url)
+                restart_checks(browser,start)
                 for size in [(1280,900),(360,820)]:
                     exercise(browser,url,*size)
             finally:

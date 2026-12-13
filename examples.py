@@ -7,6 +7,7 @@ from uuid import uuid4
 from lesson import Lesson, Problem, probability, require
 from tutor import explain
 from diagnosis import Check, choose_check, evaluate
+from learning import SKILLS, observe, report
 
 TOPICS = ("dice", "cards", "bags", "detector")
 RANKS = tuple("A23456789") + ("10", "J", "Q", "K")
@@ -40,6 +41,30 @@ class Example:
     guide: dict | None = None
     previous_number: str = ""
     offer_prediction: bool = False
+    practice: str = ""
+    skill_help: dict = field(default_factory=dict)
+    followup: dict = field(default_factory=dict)
+
+    def assist(self, level, skill=None):
+        skill = skill or self.phase
+        self.skill_help[skill] = max(level, self.skill_help.get(skill, 0))
+        self.help_level = max(level, self.help_level)
+
+    def focus_on(self, skill):
+        self.practice = skill
+        self.note = SKILLS[skill][1]
+        ids, _, _, pool, _, hit = self.sets()
+        if skill in ("part", "number", "compare"):
+            self.pool = [i for i in ids if i in pool]
+            self.phase = "part"
+            self.assist(3, "pool")
+        if skill in ("number", "compare"):
+            self.part = [i for i in ids if i in hit]
+            self.phase = "number"
+            self.assist(3, "part")
+        if skill == "compare":
+            self.note = "With one ticket for A the chance was one half. Now A gets three tickets. What's the new chance?"
+            self.tickets = 3
 
     def sets(self):
         ids, a, b, left, right = WORLDS[self.name]
@@ -92,11 +117,11 @@ class Example:
             turn = self.note
         return dict(session_id=session.sid,revision=session.revision,task_id=self.task,
                     snapshot_id="snap_"+sha256(tag.encode()).hexdigest(),topic=self.name,
-                    phase=self.phase,allowed=self.legal()+["topic"],ids=ids,
+                    phase=self.phase,allowed=session.legal(),ids=ids,
                     clue=a,goal=b,pool=self.pool,part=self.part,weights=self.weights(),
                     tickets=self.tickets, reverse=self.reverse, assisted=bool(self.help_level),
                     turn=turn,result=result,check=self.check.public() if self.check else None,
-                    guide=self.guide,previous_number=self.previous_number)
+                    guide=self.guide,previous_number=self.previous_number,practice=self.practice)
 
     def clear_check(self):
         self.check = self.guide = None
@@ -119,7 +144,7 @@ class Example:
         if kind in ("show","repeat_case","reverse"):
             require(e,"type")
             if kind=="show":
-                self.help_level=4
+                self.assist(4)
                 self.note="Let’s count them together."
                 self.finish()
             else:
@@ -129,6 +154,7 @@ class Example:
         value=e["value"]
         if kind=="check":
             observed, correct, message, guide = evaluate(self,self.check,value)
+            self.followup[self.phase] = dict(kind=self.check.kind, correct=correct)
             session.checks.append(dict(task=self.task, phase=self.phase, kind=self.check.kind,
                                        value=observed, correct=correct, revision=session.revision,
                                        help_before=self.help_level, tiles=self.check.tiles))
@@ -136,7 +162,7 @@ class Example:
             self.note = message
             self.guide = guide
             if not correct:
-                self.help_level = max(3,self.help_level)
+                self.assist(3)
             return
         if kind=="predict_mix":
             prediction = probability(value)
@@ -187,6 +213,7 @@ class Example:
             good=q==Fraction(n,d)
             self.previous_number=value.strip()
         session.attempts.append(dict(task=self.task,kind=self.name+"_"+self.phase,value=chosen,
+                                     criterion_help=self.skill_help.get(self.phase,0),
                                      criteria={self.phase:good},revision=session.revision,
                                      help_before=self.help_level,reverse=self.reverse,tickets=self.tickets))
         self.clear_check()
@@ -198,13 +225,13 @@ class Example:
             else:
                 self.phase="part" if self.phase=="pool" else "number"
         elif self.probes>=2:
-            self.help_level=4
+            self.assist(4)
             self.note="Here’s the worked example."
             self.finish()
         else:
             self.check=choose_check(self)
             self.probes+=1
-            self.help_level=max(2,self.help_level)
+            self.assist(2)
 
 
 class Studio(Lesson):
@@ -215,19 +242,39 @@ class Studio(Lesson):
         self.saved = {"dice":self.example}
         self.questions = []
         self.checks = []
+        self.history = []
+
+    def progress(self):
+        boards = self.saved.copy()
+        if self.example:
+            boards[self.example.name] = self.example
+        return report(self.history, boards)
 
     def legal(self):
         if self.example:
-            return self.example.legal()+["topic"]
+            return self.example.legal()+["topic"]+(["target_practice"] if self.history else [])
         return super().legal()+["topic"]
 
     def public(self):
         if self.example:
-            return self.example.public(self)
+            return dict(self.example.public(self), progress=self.progress())
         return dict(super().public(), topic="detector")
 
     def step(self,e):
-        if e["type"]=="topic":
+        if e["type"]=="target_practice":
+            require(e,"type")
+            plan=self.progress()["next"]
+            self.saved[self.example.name]=self.example
+            name=plan["topic"]
+            if plan["resume"]:
+                self.example=self.saved[name]
+            else:
+                self.example=Example(name)
+                self.example.focus_on(plan["skill"])
+                if plan["focus"]:
+                    self.example.note=plan["focus"]
+                    self.example.assist(1)
+        elif e["type"]=="topic":
             require(e,"type","value")
             name=e["value"]
             if name not in TOPICS:
@@ -239,11 +286,23 @@ class Studio(Lesson):
             ex = self.example
             reply = explain(ex, e)
             if ex.phase != "done":
-                ex.help_level = max(ex.help_level, reply["level"])
+                skill = {"pool":"pool","part":"part"}.get(reply["intent"], ex.phase)
+                if ex.phase=="number":
+                    skill="number"
+                ex.assist(reply["level"],skill)
+            elif ex.offer_prediction:
+                ex.assist(reply["level"],"compare")
             self.questions.append(dict(task=ex.task, phase=ex.phase, revision=self.revision,
                                        intent=reply["intent"], level=reply["level"], target=e["target"]))
             return reply
         elif self.example:
-            self.example.act(self,e)
+            ex = self.example
+            phase, before = ex.phase, ex.skill_help.get("compare", 0)
+            ex.act(self,e)
+            item = observe(ex, e["type"], self.attempts, self.checks, phase, before)
+            if item:
+                if ex.practice == "compare" and phase=="number":
+                    item["skill"] = "compare"
+                self.history.append(item)
         else:
             super().step(e)

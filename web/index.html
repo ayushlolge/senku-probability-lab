@@ -3,6 +3,19 @@
 <title>Senku · Probability Lab</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/examples.css"><script defer src="/examples.js"></script><script defer src="/tutor.js"></script><script defer src="/app.js"></script></head>
 <body><header><div class="brand"><svg viewBox="0 0 40 40" width="36" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#0b6356"/><path d="M29 11H17a5 5 0 0 0 0 10h6a4 4 0 0 1 0 8H11" stroke="#efffb6" stroke-width="4" fill="none"/><circle cx="29" cy="11" r="3" fill="#fff"/></svg>senku</div><div class="course">Probability Lab</div><button id="sound" aria-pressed="false">Sound off</button><button id="stop" hidden>Stop</button></header>
 <main><nav id="topics" aria-label="Choose an example"></nav>
+<details id="progress" hidden>
+<summary>My progress <span id="savedStatus">Saved on this device</span></summary>
+<div id="skills"></div>
+<div id="suggestion"></div>
+<div class="privacy"><p>Guided practice in Dice, Cards and Two bags. Submitted work and hints stay on this device. Unsubmitted edits disappear on reload. Anyone using this browser profile can see this progress.</p>
+<button type="button" id="clearProfile">Reset progress</button></div>
+</details>
+<dialog id="confirmReset" aria-labelledby="resetTitle">
+<h2 id="resetTitle">Delete this browser’s progress?</h2>
+<p>This permanently clears the saved lesson, application work and practice history for this profile. You’ll start again with Dice.</p>
+<div class="row"><button id="cancelReset" autofocus>Keep progress</button><button id="deleteProgress">Delete progress</button></div>
+<p role="alert" id="resetError"></p>
+</dialog>
 <div class="intro"><div><small>Probability Lab &nbsp; / &nbsp; Conditional probability</small><h1>Two dice, one clue</h1></div><div id="stage"></div></div>
 <div class="layout">
 <section class="board" id="lab" hidden aria-label="Experiment workspace"></section>

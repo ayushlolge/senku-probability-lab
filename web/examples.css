@@ -2,6 +2,36 @@
 #topics button{border:1px solid transparent;background:transparent;border-radius:24px;padding:8px 18px}
 #topics button:hover{background:#e1ede2}
 #topics [aria-current=page]{background:#164b42;color:#fff}
+#progress{margin:-6px 0 24px;padding:12px 18px;border:1px solid #ccdcd1;border-radius:16px;background:#fff}
+#progress summary{color:#174b42;font-size:15px;font-weight:650;cursor:pointer}
+#savedStatus{float:right;color:#536d66;font-size:13px;font-weight:400}
+#skills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#skills>div{display:grid;align-content:start;gap:5px;border-radius:12px;color:#405d56;background:#f3f6f2;padding:14px;font-size:13px}
+#skills strong{font-size:15px;color:#183c34}
+#skills span{font-weight:600}
+#skills [data-status=first]{background:#e0f1e6;color:#175c46}
+#skills [data-status=retry],#skills [data-status=worked]{background:#fff0d7;color:#88430a}
+#suggestion,.privacy{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:15px}
+#suggestion{background:#e9f1ed;border-radius:12px;padding:12px 16px}
+#suggestion p,.privacy p{margin:0}
+#nextPractice,.practiceLink{color:white;background:#18584a}
+#nextPractice:hover,.practiceLink:hover{background:#0d3e34}
+.practiceLink{width:100%;margin-top:10px}
+.privacy{font-size:13px;color:#526960;margin-top:14px}
+#progress button{flex-shrink:0}
+#clearProfile,#resetError{color:#8b3628}
+#confirmReset{max-width:min(430px,92vw);color:#193c35;border:0;border-radius:18px;padding:22px}
+#confirmReset::backdrop{background:#12342a80}
+#confirmReset .row{flex-wrap:wrap}
+#deleteProgress{background:#92382a;color:white}
+@media(max-width:760px){
+ #progress{padding:12px;margin:0 0 18px}
+ #skills{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #skills>div{padding:9px;font-size:12px}
+ #skills strong{font-size:14px}
+ #suggestion,.privacy{flex-direction:column;align-items:start;gap:10px}
+ #savedStatus{font-size:12px}
+}
 #lab p.context{font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:#526960;margin:12px 0 20px}
 #lab h2{line-height:1.34}
 .sample{display:grid;gap:6px}

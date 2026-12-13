@@ -249,6 +249,15 @@ async function send(event){
     const data=await r.json()
     const retry=!!pending
     pending=null
+    if(r.ok&&request.event.type==='ask'&&retry){
+      const latest=await fetch('/api/session',{cache:'no-store'})
+      if(!latest.ok)throw Error()
+      const current=await latest.json()
+      if(current.session_id!==data.session_id||current.revision!==data.revision){
+        render(current,false)
+        return
+      }
+    }
     if(r.ok&&request.event.type==='ask'){
       state=data
       showReply(data.reply)
@@ -270,7 +279,7 @@ async function send(event){
         $('speech').tabIndex=-1
         $('speech').focus({preventScroll:true})
         $('speech').scrollIntoView({block:'nearest'})
-      }else if(event.type==='topic')$('topics').scrollIntoView({block:'nearest'})
+      }else if(event.type==='topic'||event.type==='target_practice')$('topics').scrollIntoView({block:'nearest'})
       else if(innerWidth<=820)$(state.phase==='number'?'speech':'lab').scrollIntoView({block:'start'})
     }else if(r.ok&&innerWidth<=820)$(challengeStages[state.phase]?'lab':state.phase==='construct'?'groups':'speech').scrollIntoView({block:'start'})
   }catch{
