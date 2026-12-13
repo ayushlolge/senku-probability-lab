@@ -10,17 +10,19 @@ The baseline tag a05-baseline records the nine original files of the isolated A0
 - A prediction followed by a comparison of 1%, 2%, 5% and 10% fraud prevalence. The original detector settings are restored before prediction. Exploratory changes are ungraded.
 - FastAPI service with GET /api/session, POST /api/turns and GET /api/v1/health. In-memory sessions, strict Pydantic envelope validation and a standard-library fallback. The complete lesson.v1 contract remains proposed.
 
+- A 75% design challenge with 101 draft settings, an equal-share total check and four rotating camera cases. The server checks pool and overlap separately. The total check is a structured calculation, not a free-text explanation score.
+
 ## Environment and verification
 
 Python 3.13 and the installed dependencies are in the local environment. The Windows installer reached PyPI from the normal user session. The managed shell had DNS resolution failures. The local service and browser tests run without further network downloads once installed.
 
-All 15 Python tests and the Node replay passed. Chrome via Playwright passed both 1280×900 keyboard and 360×820 emulated touch flows over FastAPI, including refresh, both contrasts and arithmetic help. A cross-session browser timeout and the earlier direct headless launch failure were avoided by starting the test server and Playwright in one test process. Physical phone, screen reader and audio checks remain open.
+All 20 Python tests and the Node replay passed. Chrome via Playwright passed both 1280×900 keyboard and 360×820 emulated touch flows over FastAPI, including refresh, both contrasts, the design boundary, camera corrections and arithmetic help. Physical phone, screen reader and audio checks remain open.
 
 ## Next development targets
 
 1. Observe the lesson on a real device. Check focus, scrolling, stop and replay.
-2. Add the false-alarm design challenge with labelled scales. Keep exploration distinct from evidence.
-3. Add a fresh asymmetric practice problem, help provenance and a learner-facing review. Verify against the V4 acceptance matrix.
+2. Observe whether learners can explain why the boundary works after the visual disappears.
+3. Add criterion-level help provenance and a learner-facing review. Verify against the V4 acceptance matrix.
 4. Test with learners before interpreting repeated interaction errors as mathematics. Introduce durable storage and independent tasks before evaluating a language provider.
 
 No real-time conversation, microphone recognition, long-term learning profile or protected assessment is implemented yet.

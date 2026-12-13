@@ -16,7 +16,11 @@ Use Python 3.11 or newer. The tested environment is Windows with Python 3.13, Fa
 
 Enable Sound for optional narration. Run the detector and select a fraction slot, then tap groups to add or remove them. Try placing detected frauds and false alerts on the bottom, then false alerts alone on top. Confirm and double false alarms. Compare that with detected frauds on top, followed by a 99% estimate at calculation time.
 
-From review choose **Change the fraud rate**. Predict how a 10% fraud rate affects alerts, then compare four populations using the same detector. Bars show the proportions within each alert pool. Counts are displayed beside each comparison. Committed work survives a refresh in the same browser session. Unsaved selections reset. Closing the server discards learning history. Keep this development service local.
+From review choose **Change the fraud rate**. Predict how a 10% fraud rate affects alerts, then compare four populations using the same detector. Bars show the proportions within each alert pool. Counts are displayed beside each comparison.
+
+Choose **Tune the detector** or use **Jump to the 75% challenge** from review. Adjust the false alerts and press **Test my limit**. The dial is a local preview until submitted. Reconstruct the total from equal shares, then use the original frame counts in a camera alert problem. Four practice cases rotate before repeating. This is guided practice.
+
+Committed work survives a refresh in the same browser session. Unsaved selections reset. Closing the server discards learning history. Keep this development service local.
 
 To diagnose startup, open /api/v1/health on the printed address. The FastAPI response identifies the transport and in-memory store. If the dependencies are absent, the launcher uses the standard-library service. Use launch.py --offline --open to select that fallback explicitly.
 

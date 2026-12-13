@@ -3,6 +3,7 @@ const names = {tp:'Detected fraud', fp:'False alert', fn:'Missed fraud', tn:'Leg
 const phases = {predict:'01  /  Predict', construct:'02  /  Construct', calculate:'03  /  Calculate', clarify:'03  /  Confirm', contrast:'04  /  Compare', review:'Review',predict_prior:'05  /  New population',explore:'06  /  Explore'}
 let state, draft, role='pool', busy=false, sound=false, pending=null
 const actions=$('actions')
+const challengeStages={tune:'07  /  Design',justify:'08  /  Explain',boundary:'09  /  The limit',practice:'10  /  Field notes',reflection:'11  /  Reflection'}
 const speakable='speechSynthesis' in window
 function stop(){ if(speakable) speechSynthesis.cancel(); $('stop').hidden=true }
 function speak(){
@@ -116,15 +117,25 @@ function explore(){
   result.className='solution'
   result.textContent=state.result
   actions.append(result)
-  button(actions,'Try again',()=>send({type:'new'}),'go')
+  button(actions,'Tune the detector →',()=>send({type:'mission'}),'go')
+  button(actions,'Try again',()=>send({type:'new'}),'secondary')
 }
 function render(next,announce=true){
   stop()
   const previous=state
   state=next
+  const p=state.phase
+  $('lab').hidden=!challengeStages[p]
+  $('detector').hidden=!!challengeStages[p]
+  $('lab').replaceChildren()
+  if(challengeStages[p]){
+    renderChallenge(p)
+    if(announce&&sound)speak()
+    return
+  }
+  if(previous&&challengeStages[previous.phase])document.querySelector('h1').textContent='The detector paradox'
   draft={part:[...(state.rule.part||[])],pool:[...(state.rule.pool||[])]}
   role='pool'
-  const p=state.phase
   $('speech').textContent=state.turn
   $('stage').textContent=phases[p]
   $('status').textContent=p==='predict'?'Ready':p==='explore'?'Live':state.comparison?'Changed':'Sorted'
@@ -199,6 +210,7 @@ function render(next,announce=true){
     }
     actions.append(picture)
     button(actions,'Change the fraud rate →',()=>send({type:'start_prior'}),'go')
+    button(actions,'Jump to the 75% challenge',()=>send({type:'mission'}),'secondary')
     button(actions,'Try again',()=>send({type:'new'}),'secondary')
   }
   paint()
@@ -223,11 +235,17 @@ async function send(event){
     const retry=!!pending
     pending=null
     if(r.status===409||retry&&r.ok)await load()
-    else if(r.ok)render(data)
+    else if(r.ok){
+      render(data)
+      if(event.type==='solve_case'&&state.phase==='practice'){
+        $('count-part').value=event.part
+        $('count-pool').value=event.pool
+      }
+    }
     if(!r.ok)$('error').textContent=data.error||'Reload to resume the current session.'
     if(r.ok&&event.type==='set_prior'){
       document.querySelector('.choices [aria-pressed="true"]').focus({preventScroll:true})
-    }else if(r.ok&&innerWidth<=820)$(state.phase==='construct'?'groups':'speech').scrollIntoView({block:'center'})
+    }else if(r.ok&&innerWidth<=820)$(challengeStages[state.phase]?'lab':state.phase==='construct'?'groups':'speech').scrollIntoView({block:'start'})
   }catch{
     pending=request
     $('error').textContent='No reply. Keep the server running. '
@@ -238,3 +256,109 @@ async function send(event){
   }
 }
 load().catch(()=>{$('speech').textContent='Unable to connect. Start the local server and reload this page.'})
+
+function renderChallenge(p){
+  const board=$('lab'), camera=!!state.case
+  document.querySelector('h1').textContent=camera?'The ranger’s inbox':'The 75% challenge'
+  $('stage').textContent=challengeStages[p]
+  $('speech').textContent=state.turn
+  $('error').textContent=''
+  $('help').hidden=true
+  actions.replaceChildren()
+  actions.onsubmit=e=>e.preventDefault()
+  if(p==='tune'){
+    board.innerHTML=`
+      <div class="row"><h2>Alert pool</h2><small>Target ≥ 75%</small></div>
+      <div class="meter"><strong id="share"></strong><span>real alerts</span><output id="verdict"></output></div>
+      <div class="alert-key"><span>● 99 real</span><span id="falseCount"></span></div>
+      <div id="poolDots" aria-hidden="true"></div>
+      <div class="foot">One mark per alert · Faint spaces are empty</div>
+      <label class="control" for="dial">False alerts <output id="number" for="dial"></output></label>
+      <input type="range" id="dial" min="0" max="100" step="1" aria-describedby="rateInfo">
+      <div class="limits"><span>0</span><span>Steps of 3</span><span>300</span></div>
+      <p class="note" id="rateInfo"></p>`
+    const dial=$('dial')
+    dial.value=state.position
+    const marks=Array.from({length:399},(_,i)=>{
+      const mark=document.createElement('i')
+      if(i<99)mark.className='real'
+      $('poolDots').append(mark)
+      return mark
+    })
+    function draw(){
+      const n=Number(dial.value)*3
+      marks.forEach((m,i)=>{if(i>=99)m.classList.toggle('false',i<99+n)})
+      $('share').textContent=(9900/(99+n)).toFixed(1)+'%'
+      $('verdict').textContent=99*4>=3*(99+n)?'On target':'Below target'
+      $('falseCount').textContent='■ '+n+' false'
+      $('number').textContent=n
+      $('rateInfo').textContent='False alarm rate ≈ '+(n/99).toFixed(3)+'% of 9,900 legitimate payments. Fraud detection stays at 99%.'
+      dial.setAttribute('aria-valuetext',n+' false alerts, '+$('share').textContent+' real')
+    }
+    dial.oninput=draw
+    draw()
+    button(actions,'Test my limit →',()=>send({type:'submit_limit',value:Number(dial.value)}),'go')
+    button(actions,'Skip to field practice',()=>send({type:'practice'}),'secondary')
+  }else if(p==='justify'||p==='boundary'){
+    const worked=p==='boundary'
+    board.innerHTML=`
+      <small>Equal shares</small><h2>How big is the whole pool?</h2>
+      <div class="tiles"><span>Real</span><span>Real</span><span>Real</span><span>False</span></div>
+      <div class="bracket">99 real alerts</div>
+      <p class="note">Each block is one quarter of the alert pool.</p>`
+    if(worked){
+      board.querySelectorAll('.tiles span').forEach(tile=>tile.textContent+=' · 33')
+      const line=document.createElement('p')
+      line.textContent='At 33 false alerts the real share is 75%. At 34 it falls to 74.44%.'
+      board.append(line)
+    }else{
+      countForm([['total','All alerts']], 'Check the whole pool →', values=>({type:'submit_total',value:values.total}))
+    }
+  }else{
+    const c=state.case
+    board.innerHTML=`
+      <small>Field notes · Camera 04</small>
+      <h2>One night on the forest trail</h2>
+      <p>The camera sent an alert for <b>${c.caught}</b> frames with animals. It missed <b>${c.missed}</b> other frames with animals.</p>
+      <p>Moving branches triggered <b>${c.false}</b> alerts on empty frames. The other <b>${c.quiet}</b> empty frames caused no alert.</p>`
+    if(p==='practice'){
+      countForm([['part','Cases of interest'],['pool','Total in your chosen group']], 'Check my fraction →',
+        values=>({type:'solve_case',...values}))
+    }
+  }
+  if(state.allowed.includes('show_step')){
+    button(actions,'Show a worked example',()=>send({type:'show_step'}),'secondary')
+  }else{
+    const answer=document.createElement('div')
+    answer.className='solution'
+    answer.textContent=state.result
+    const note=document.createElement('p')
+    note.className='note'
+    note.textContent=state.solved?(state.assisted?'Solved with a cue':'Solved without a hint on this task'):'Worked example'
+    actions.append(answer,note)
+    button(actions,camera?'Another camera case →':'Try a camera case →',()=>send({type:'practice'}),'go')
+  }
+  button(actions,'Restart lesson',()=>send({type:'new'}),'restart')
+}
+
+function countForm(fields,caption,payload){
+  for(const [key,label] of fields){
+    const wrap=document.createElement('label')
+    wrap.className='countField'
+    wrap.textContent=label
+    const input=document.createElement('input')
+    input.id='count-'+key
+    input.inputMode='numeric'
+    input.maxLength=6
+    input.required=true
+    input.autocomplete='off'
+    wrap.append(input)
+    actions.append(wrap)
+  }
+  button(actions,caption,null,'go').type='submit'
+  actions.onsubmit=e=>{
+    e.preventDefault()
+    const values=Object.fromEntries(fields.map(([key])=>[key,$('count-'+key).value.trim()]))
+    send(payload(values))
+  }
+}

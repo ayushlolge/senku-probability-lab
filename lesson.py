@@ -5,6 +5,7 @@ from hashlib import sha256
 from uuid import uuid4, UUID
 import json
 import re
+from challenge import Challenge, ACTIONS, Problem, require
 
 CELLS = ("tp", "fn", "fp", "tn")
 POOL = {"tp", "fp"}
@@ -23,12 +24,6 @@ def snapshot(f, prevalence=1):
     return "snap_" + sha256(f"10000|{Q(prevalence,100)}|99/100|{f}".encode()).hexdigest()
 
 
-class Problem(Exception):
-    def __init__(self, message, status=422):
-        self.status = status
-        super().__init__(message)
-
-
 def probability(x):
     msg = "Enter a fraction, a decimal from 0 to 1, or a percentage with the % sign."
     if type(x) is not str or len(x) > 128:
@@ -43,11 +38,6 @@ def probability(x):
     if not 0 <= q <= 1:
         raise Problem(msg)
     return q
-
-
-def require(obj, *keys):
-    if type(obj) is not dict or set(obj) != set(keys):
-        raise Problem("Unexpected fields. Reload the current lesson.")
 
 
 def groups(x):
@@ -74,20 +64,25 @@ class Lesson:
     focus: list = field(default_factory=list)
     comparison: bool = False
     result: str = ""
+    challenge: Challenge = field(default_factory=Challenge)
 
     def legal(self):
+        if self.phase in ACTIONS:
+            return ACTIONS[self.phase]
         return {
             "predict": ["run", "help"],
             "construct": ["commit", "help"],
             "clarify": ["confirm", "revise", "help"],
             "contrast": ["change", "help"],
             "calculate": ["answer", "help"],
-            "review": ["new", "start_prior"],
+            "review": ["new", "start_prior", "mission"],
             "predict_prior": ["predict_prior", "new"],
-            "explore": ["set_prior", "new"],
+            "explore": ["set_prior", "new", "mission"],
         }[self.phase]
 
     def public(self):
+        if self.phase in ACTIONS:
+            return self.challenge.public(self)
         view = dict(session_id=self.sid, revision=self.revision, task_id=self.task,
                     snapshot_id=snapshot(self.f,self.prevalence), phase=self.phase, turn=self.turn,
                     prevalence=self.prevalence,
@@ -149,6 +144,8 @@ class Lesson:
 
     def step(self, e):
         action = e["type"]
+        if action == "mission" or (self.phase in ACTIONS and action != "new"):
+            return self.challenge.step(self, e)
         if action in ("run", "answer", "change", "predict_prior", "set_prior"):
             require(e, "type", "value")
         else:
