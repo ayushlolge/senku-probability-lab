@@ -1,0 +1,97 @@
+"""Offline development transport. Run python server.py from any directory."""
+import json
+import secrets
+import threading
+import webbrowser
+from pathlib import Path
+from http.cookies import SimpleCookie
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from lesson import Lesson, Problem
+
+ROOT = Path(__file__).parent / "web"
+FILES = {"/": ("index.html","text/html"), "/lesson": ("index.html","text/html"),
+         "/style.css": ("style.css","text/css"), "/app.js": ("app.js","text/javascript")}
+
+
+class LocalServer(ThreadingHTTPServer):
+    def __init__(self, port=0):
+        super().__init__(("127.0.0.1",port), Handler)
+        self.sessions = {}
+        self.guard = threading.Lock()
+        self.host = f"127.0.0.1:{self.server_port}"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(5)
+
+    def send(self, data, code=200, mime="application/json", cookie=None):
+        raw = data if isinstance(data, bytes) else json.dumps(data).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", mime+"; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+        if cookie:
+            self.send_header("Set-Cookie", f"senku={cookie}; Path=/; HttpOnly; SameSite=Strict")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def authorized(self):
+        return self.headers.get("Host") == self.server.host
+
+    def session(self):
+        jar = SimpleCookie(self.headers.get("Cookie",""))
+        return self.server.sessions.get(jar["senku"].value) if "senku" in jar else None
+
+    def do_GET(self):
+        if not self.authorized():
+            return self.send({},403)
+        if self.path in FILES:
+            file,mime=FILES[self.path]
+            return self.send((ROOT/file).read_bytes(), mime=mime)
+        if self.path == "/api/session":
+            session = self.session()
+            if session:
+                return self.send(session.public())
+            secret = secrets.token_urlsafe(32)
+            with self.server.guard:
+                self.server.sessions[secret] = session = Lesson()
+            return self.send(session.public(),cookie=secret)
+        self.send({},404)
+
+    def do_POST(self):
+        if not self.authorized() or self.headers.get("Origin") != "http://"+self.server.host:
+            return self.send({},403)
+        session = self.session()
+        if self.path != "/api/turns" or not session:
+            return self.send({"error":"Session expired. Reload to start again."},404)
+        if self.headers.get_content_type() != "application/json":
+            return self.send({},415)
+        try:
+            length = int(self.headers.get("Content-Length","-1"))
+            if not 0 < length <= 16384:
+                return self.send({},413)
+            data = json.loads(self.rfile.read(length))
+            with self.server.guard:
+                view = session.apply(data)
+        except Problem as ex:
+            return self.send({"error":str(ex)},ex.status)
+        except (ValueError,RecursionError):
+            return self.send({"error":"Invalid request."},400)
+        self.send(view)
+
+
+if __name__ == "__main__":
+    import sys
+    with LocalServer(8765) as app:
+        url = "http://"+app.host+"/lesson"
+        print(f"Senku is running at {url}\nKeep this window open. Press Ctrl+C to stop.",flush=True)
+        if "--open" in sys.argv:
+            threading.Timer(.4, webbrowser.open, args=(url,)).start()
+        try:
+            app.serve_forever()
+        except KeyboardInterrupt:
+            pass
