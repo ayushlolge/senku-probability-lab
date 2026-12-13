@@ -63,9 +63,97 @@ function bagModel(board){
   board.append(model)
 }
 
+function probeTiles(ids, matches){
+  const group=document.createElement('div')
+  group.className='probeTiles sample '+state.topic
+  const selected=new Set()
+  for(const id of ids){
+    const tile=button(group,'',()=>{
+      if(selected.has(id))selected.delete(id)
+      else selected.add(id)
+      tile.setAttribute('aria-pressed',String(selected.has(id)))
+    })
+    drawOutcome(tile,id,state.topic)
+    tile.id='check-'+id
+    if(matches){
+      tile.disabled=true
+      const tag=document.createElement('span')
+      tag.className='tag'
+      tag.textContent=matches.includes(id)?'Fits':'Out'
+      tile.setAttribute('aria-label',(tile.getAttribute('aria-label')||tile.textContent)+', '+tag.textContent)
+      tile.classList.toggle('fits',matches.includes(id))
+      tile.append(tag)
+    }else tile.setAttribute('aria-pressed','false')
+  }
+  actions.append(group)
+  return selected
+}
+
+function countEntry(label, id, submitLabel, kind){
+  const l=document.createElement('label')
+  l.textContent=label
+  const field=document.createElement('input')
+  field.id=id
+  field.autocomplete='off'
+  field.required=true
+  field.maxLength=kind==='check'?3:128
+  if(kind==='check')field.inputMode='numeric'
+  else field.placeholder='Fraction, decimal or %'
+  l.append(field)
+  actions.append(l)
+  button(actions,submitLabel,null,'checkButton').type='submit'
+  actions.onsubmit=e=>{
+    e.preventDefault()
+    send({type:kind,value:field.value.trim()})
+  }
+}
+
+function renderCheck(){
+  const {mode,tiles}=state.check
+  if(mode==='tiles'){
+    const selection=probeTiles(tiles)
+    button(actions,'Check this group',()=>send({type:'check',value:[...selection]}),'checkButton')
+  }else countEntry('Count before simplifying','checkCount','Check my count','check')
+  button(actions,'Go back and edit',()=>send({type:'edit'}),'restart')
+}
+
+function renderGuide(){
+  const {mode,tiles,matches,sample,show_part}=state.guide
+  if(mode==='tiles'){
+    probeTiles(sample,matches)
+    const back=button(actions,'Edit on the board',()=>{
+      const tile=$('out-'+tiles[0])
+      tile.focus({preventScroll:true})
+      tile.scrollIntoView({block:'center'})
+    },'restart')
+    back.id='editBoard'
+  }else{
+    const bar=document.createElement('div')
+    bar.className='countStrip'
+    const detail=document.createElement('p')
+    detail.className='guideText'
+    const group=mode==='count'?state.pool:tiles
+    const sizes=group.map(id=>state.weights[id])
+    const total=sizes.reduce((a,b)=>a+b,0)
+    for(const id of group){
+      for(let i=0;i<state.weights[id];i++){
+        const dot=document.createElement('i')
+        if((show_part||mode==='mix')&&state.part.includes(id))dot.className='marked'
+        bar.append(dot)
+      }
+    }
+    bar.setAttribute('aria-hidden','true')
+    if(mode==='mix')detail.textContent='Red paths · A '+sizes[0]+' (green) · B '+sizes[1]+' (gold)'
+    else if(state.topic==='bags')detail.textContent=sizes.join(' + ')+' = '+total+' paths kept'
+    else detail.textContent=total+' kept'
+    if(mode==='count'&&show_part)detail.textContent+=' · Green dots are marked'
+    actions.append(bar,detail)
+  }
+}
+
 function renderExample(){
   const {topic,phase,ids,weights}=state
-  const board=$('lab'), first=phase==='pool', pick=first||phase==='part'
+  const board=$('lab'), first=phase==='pool', pick=(first||phase==='part')&&!state.check
   const selected=new Set(first?state.pool:state.part)
   const eligible=first?ids:state.pool
   const title={pool:'01 / Keep',part:'02 / Mark',number:'03 / Calculate',done:'04 / Compare'}
@@ -75,12 +163,12 @@ function renderExample(){
     bags:'Pick one of ten tickets at random to choose a bag. Draw one ball at random from that bag. Each ticket can pair with ten balls.'
   }
   document.querySelector('h1').textContent=lessonTitles[topic]
-  $('stage').textContent=title[phase]
   $('caption').textContent=topic==='bags'?'100 equally likely ticket–ball pairs':'Each outcome is equally likely before the clue.'
   $('detector').hidden=true
   $('help').hidden=true
   $('error').textContent=''
   $('speech').textContent=state.turn
+  $('stage').textContent=title[phase]+(state.check?' · Quick check':'')
   actions.replaceChildren()
   actions.onsubmit=e=>e.preventDefault()
   board.hidden=false
@@ -116,10 +204,11 @@ function renderExample(){
     const el=button(grid,'',()=>isPaused()?inspectTile(id):toggle([id]),'outcome')
     el.id='out-'+id
     el.disabled=!pick||!eligible.includes(id)
+    el.classList.toggle('trace',Boolean((state.check||state.guide)?.tiles.includes(id)))
     drawOutcome(el,id,topic)
   }
   board.append(grid,tally)
-  if(first&&topic==='cards'){
+  if(first&&pick&&topic==='cards'){
     const shortcuts=document.createElement('div')
     shortcuts.className='shortcuts'
     shortcuts.append('Toggle a group ')
@@ -129,13 +218,17 @@ function renderExample(){
     }
     board.append(shortcuts)
   }
-  if(pick){
+  if(state.guide)renderGuide()
+  if(state.check){
+    renderCheck()
+  }else if(pick){
     button(board,'Clear selection',()=>{selected.clear();paintSelection()},'restart')
     button(actions,first?'Keep these outcomes →':'Use my selection →',()=>{
       if(!selected.size){$('error').textContent='Select at least one outcome on the board.';return}
       send({type:'select',value:ids.filter(i=>selected.has(i))})
     },'go')
   }else if(phase==='number'){
+    // Keep the submitted expression intact while the learner checks the denominator.
     entry('Your probability','fraction','Check my fraction →')
   }else{
     const answer=document.createElement('div')
@@ -144,9 +237,17 @@ function renderExample(){
     actions.append(answer)
     const note=document.createElement('p')
     note.className='note'
-    note.textContent=state.assisted?'Guided practice · Help used':'Completed without a hint this round'
+    if(state.guide?.mode==='mix'){
+      note.textContent='Five tickets per bag · Prediction checked'
+    }else{
+      note.textContent=state.assisted?'Guided practice · Help used':'Completed without a hint this round'
+    }
     actions.append(note)
     if(state.allowed.includes('tickets')){
+      if(state.allowed.includes('predict_mix')){
+        countEntry('What if each bag got 5 tickets? Predict the chance a red ball came from A.',
+                   'mixGuess','Test my prediction','predict_mix')
+      }
       const controls=document.createElement('div')
       controls.className='choices'
       for(const n of [1,3,5,9]){
@@ -162,4 +263,5 @@ function renderExample(){
   }
   if(phase!=='done')button(actions,'Show me how',()=>send({type:'show'}),'secondary')
   paintSelection()
+  if(phase==='number'&&!state.check)$('value').value=state.previous_number
 }

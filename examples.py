@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from lesson import Lesson, Problem, probability, require
 from tutor import explain
+from diagnosis import Check, choose_check, evaluate
 
 TOPICS = ("dice", "cards", "bags", "detector")
 RANKS = tuple("A23456789") + ("10", "J", "Q", "K")
@@ -35,6 +36,10 @@ class Example:
     probes: int = 0
     help_level: int = 0
     note: str = ""
+    check: Check | None = None
+    guide: dict | None = None
+    previous_number: str = ""
+    offer_prediction: bool = False
 
     def sets(self):
         ids, a, b, left, right = WORLDS[self.name]
@@ -53,9 +58,14 @@ class Example:
         return sum(weights[i] for i in items)
 
     def legal(self):
-        return {"pool":["select","show"],"part":["select","show"],
+        actions = {"pool":["select","show"],"part":["select","show"],
                 "number":["fraction","show"],"done":["reverse","repeat_case"] +
                 (["tickets"] if self.name=="bags" and not self.reverse else [])}[self.phase]+["ask"]
+        if self.check:
+            actions.extend(["check", "edit"])
+        if self.offer_prediction:
+            actions.append("predict_mix")
+        return actions
 
     def public(self, session):
         ids,a,b,target,other,hit = self.sets()
@@ -77,14 +87,24 @@ class Example:
             if self.name=="bags" and not self.reverse:
                 prompt = (f"{n} of {d} red paths come from A. Bag A has more red balls, "
                           "but how often we choose it matters too. Try changing the ticket mix.")
+        turn = self.check.question if self.check else (self.note+" "+prompt).strip()
+        if self.guide:
+            turn = self.note
         return dict(session_id=session.sid,revision=session.revision,task_id=self.task,
                     snapshot_id="snap_"+sha256(tag.encode()).hexdigest(),topic=self.name,
                     phase=self.phase,allowed=self.legal()+["topic"],ids=ids,
                     clue=a,goal=b,pool=self.pool,part=self.part,weights=self.weights(),
                     tickets=self.tickets, reverse=self.reverse, assisted=bool(self.help_level),
-                    turn=(self.note+" "+prompt).strip(),result=result)
+                    turn=turn,result=result,check=self.check.public() if self.check else None,
+                    guide=self.guide,previous_number=self.previous_number)
+
+    def clear_check(self):
+        self.check = self.guide = None
+        self.note = ""
 
     def finish(self):
+        self.check = self.guide = None
+        self.previous_number = ""
         ids,_,_,target,_,hit=self.sets()
         self.pool=[i for i in ids if i in target]
         self.part=[i for i in ids if i in hit]
@@ -92,6 +112,10 @@ class Example:
 
     def act(self,session,e):
         kind=e["type"]
+        if kind=="edit":
+            require(e,"type")
+            self.clear_check()
+            return
         if kind in ("show","repeat_case","reverse"):
             require(e,"type")
             if kind=="show":
@@ -103,13 +127,43 @@ class Example:
             return
         require(e,"type","value")
         value=e["value"]
+        if kind=="check":
+            observed, correct, message, guide = evaluate(self,self.check,value)
+            session.checks.append(dict(task=self.task, phase=self.phase, kind=self.check.kind,
+                                       value=observed, correct=correct, revision=session.revision,
+                                       help_before=self.help_level, tiles=self.check.tiles))
+            self.check = None
+            self.note = message
+            self.guide = guide
+            if not correct:
+                self.help_level = max(3,self.help_level)
+            return
+        if kind=="predict_mix":
+            prediction = probability(value)
+            self.tickets = 5
+            self.offer_prediction = False
+            _,_,_,pool,_,hit = self.sets()
+            n,d = self.size(hit), self.size(pool)
+            correct = prediction == Fraction(n,d)
+            session.checks.append(dict(task=self.task, phase=self.phase, kind=kind, value=str(prediction),
+                                       correct=correct, revision=session.revision, tickets=self.tickets,
+                                       help_before=self.help_level))
+            if correct:
+                self.note = "Exactly. With equal chances of choosing each bag, the red ball counts decide the split."
+            elif prediction == Fraction(1,2):
+                self.note = "Half worked when each bag gave 9 red paths. Now there are still two red boxes, but A gives 45 paths and B gives 5."
+            else:
+                self.note = "Each bag now gets five tickets. Pair each ticket with its red balls. A gives 5 times 9 red paths and B gives 5 times 1."
+            self.guide = dict(mode="mix",tiles=self.pool)
+            return
         if kind=="tickets":
             if type(value) is not int or value not in (1,3,5,9):
                 raise Problem("Choose an available ticket mix.")
             self.tickets=value
-            self.note=""
+            self.offer_prediction=False
+            self.clear_check()
             return
-        ids,a,b,target,other,hit=self.sets()
+        ids,_,_,target,_,hit=self.sets()
         if kind=="select":
             if (type(value) is not list or not 0<len(value)<=len(ids)
                 or any(type(i) is not str or i not in ids for i in value)
@@ -126,35 +180,20 @@ class Example:
                 self.pool=chosen
             else:
                 self.part=chosen
-            if first and pick==other:
-                cue=f"That group answers the reverse question. Which fact did we already know?"
-            elif first and pick==hit:
-                cue="You used both clues at once. For now, ignore the second one."
-            elif self.name=="dice" and any(x[::-1] in expected-pick for x in pick):
-                cue="Try swapping the dice. A green 2 with a gold 6 is different from a green 6 with a gold 2."
-            elif self.name=="cards" and first and not self.reverse and any(x[1]=="A" for x in pick):
-                cue="An ace has no face. Look for jacks, queens and kings in every suit."
-            elif pick-expected:
-                cue="Something you kept doesn’t fit. Check each selected group against the clue."
-            else:
-                cue="There’s more than one way to satisfy that clue. Look for another match."
         else:
             chosen=str(probability(value))
             q=Fraction(chosen)
             n,d=self.size(hit),self.size(target)
             good=q==Fraction(n,d)
-            if q==Fraction(n,self.size(ids)):
-                cue="You counted the whole starting set. Which outcomes survived the first clue?"
-            elif self.name=="bags" and q==Fraction(len(hit),len(target)):
-                cue="The groups can have different weights. Count the paths, not just the boxes."
-            else:
-                cue="Your selections are right. Put the marked count over the count that survived the first clue."
+            self.previous_number=value.strip()
         session.attempts.append(dict(task=self.task,kind=self.name+"_"+self.phase,value=chosen,
                                      criteria={self.phase:good},revision=session.revision,
                                      help_before=self.help_level,reverse=self.reverse,tickets=self.tickets))
+        self.clear_check()
         if good:
-            self.note=""
+            self.probes=0
             if self.phase=="number":
+                self.offer_prediction=self.name=="bags" and not self.reverse and self.tickets==1
                 self.finish()
             else:
                 self.phase="part" if self.phase=="pool" else "number"
@@ -163,9 +202,9 @@ class Example:
             self.note="Here’s the worked example."
             self.finish()
         else:
-            self.note=cue
+            self.check=choose_check(self)
             self.probes+=1
-            self.help_level=2
+            self.help_level=max(2,self.help_level)
 
 
 class Studio(Lesson):
@@ -175,6 +214,7 @@ class Studio(Lesson):
         self.example = Example("dice")
         self.saved = {"dice":self.example}
         self.questions = []
+        self.checks = []
 
     def legal(self):
         if self.example:

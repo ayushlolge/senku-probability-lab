@@ -51,6 +51,19 @@
 #exampleTiles button{width:80px;opacity:1;background:#fff5e6;border:1px solid #c8813c;box-shadow:none}
 #exampleTiles.cards button{width:48px;height:60px;flex-direction:column}
 #exampleTiles.bags button{width:auto}
+#lab:not(.inspecting) .sample button.trace{outline:2px dashed #a45b1b;outline-offset:0;opacity:1}
+#actions .probeTiles{display:flex;gap:8px;margin:10px 0 16px;flex-wrap:wrap}
+#actions .probeTiles button{position:relative;flex:1;min-height:64px;max-width:130px}
+#actions .probeTiles.cards button{max-width:80px;aspect-ratio:1;font-size:21px}
+#actions .probeTiles.bags button{min-width:105px;padding:8px}
+#actions .probeTiles button:disabled{margin-bottom:22px;background:#fcf4e3;border-color:#d4b98b}
+#actions .probeTiles button.fits{background:#cdf2d8;border-color:#126351}
+#actions .probeTiles .tag{position:absolute;bottom:-21px;font:600 13px/18px "Segoe UI",sans-serif;color:#264940}
+#actions .checkButton{background:#155b4f;color:#fff;width:100%;margin:8px 0}
+.countStrip{display:flex;gap:4px;flex-wrap:wrap;padding-top:8px}
+.countStrip i{width:12px;height:12px;background:#e5ad43;border:1px solid #916119;border-radius:50%}
+.countStrip i.marked{background:#145f50;border-color:#145f50}
+.guideText{font-size:14px;margin:6px 0 16px}
 @media(max-width:1050px){.cards{grid-template-columns:repeat(7,1fr)}.cards button:nth-child(13n+1){grid-column:1}.cards button{aspect-ratio:1.14;flex-direction:row;gap:2px}}
 @media(max-width:600px){
  #topics{gap:1px;margin-bottom:14px;justify-content:space-between}

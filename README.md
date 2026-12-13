@@ -16,6 +16,12 @@ Use Python 3.11 or newer. The tested environment is Windows with Python 3.13, Fa
 
 Start with **Dice**. Keep the rolls that total eight, mark the ones with two even dice and enter the fraction. Reverse the question to see which rolls stay in the denominator. Try **Cards** for hearts and face cards, then **Two bags** to vary how often each bag is chosen. Switching examples preserves submitted work within the current session. Enable Sound for optional narration.
 
+### Quick checks
+
+Try keeping just the rolls (2,6), (3,5) and (4,4). Senku takes a few tiles from the board and asks which still fit. Answer on the small tiles, then choose **Edit on the board**. The dashed outlines point to outcomes worth revisiting. Your original selection stays in place until you change it. **Go back and edit** skips the check, and **Show me how** gives the worked solution.
+
+When the groups are right and the fraction is off, Senku checks the counts separately. It keeps your original expression available for editing. After solving the starting **Two bags** problem, try predicting what happens if each bag gets five tickets before changing the ticket mix. Quick checks and predictions are separate from the original answers.
+
 ### Ask Senku
 
 Select a few rolls, then choose **Ask Senku**. Tap a tile to inspect it without changing your selection. Try asking “Why does order matter?” and follow up with “What about doubles?” The orange outlines refer to the explanation. Green marks still show your work. Choose **Resume** or press Escape to continue, even halfway through typing a fraction.

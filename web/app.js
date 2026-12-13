@@ -266,7 +266,11 @@ async function send(event){
     if(r.ok&&event.type==='set_prior'){
       document.querySelector('.choices [aria-pressed="true"]').focus({preventScroll:true})
     }else if(r.ok&&state.topic&&state.topic!=='detector'){
-      if(event.type==='topic')$('topics').scrollIntoView({block:'nearest'})
+      if(state.check||state.guide||event.type==='edit'){
+        $('speech').tabIndex=-1
+        $('speech').focus({preventScroll:true})
+        $('speech').scrollIntoView({block:'nearest'})
+      }else if(event.type==='topic')$('topics').scrollIntoView({block:'nearest'})
       else if(innerWidth<=820)$(state.phase==='number'?'speech':'lab').scrollIntoView({block:'start'})
     }else if(r.ok&&innerWidth<=820)$(challengeStages[state.phase]?'lab':state.phase==='construct'?'groups':'speech').scrollIntoView({block:'start'})
   }catch{

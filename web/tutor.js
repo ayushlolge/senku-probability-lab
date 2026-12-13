@@ -130,7 +130,7 @@ function resumeLesson(){
   }
   resetTutor()
   $('error').textContent=''
-  const fallback=$('value')||$('lab').querySelector('.outcome:not(:disabled)')||actions.querySelector('button')
+  const fallback=$('value')||$('lab').querySelector('.outcome:not(:disabled)')||actions.querySelector('input,button:not(:disabled)')
   const destination=last?.isConnected&&!last.disabled?last:fallback
   destination.focus()
   destination.scrollIntoView({block:'nearest'})
