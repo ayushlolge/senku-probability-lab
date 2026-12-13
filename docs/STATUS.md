@@ -4,6 +4,9 @@ The baseline tag a05-baseline records the nine original files of the isolated A0
 
 ## Available
 
+- Ask Senku pauses dice, cards and two bags. Inspect any tile, ask a short question, use a suggested follow-up and resume the same draft. Typed input and editable, opt-in browser dictation share the same local question handling. The optional detector still uses its existing controls.
+- A question uses the current task, snapshot and revision. The server returns a one-turn explanation and board highlights. It records the help level on the exercise and keeps a separate history of questions by intent. A question never consumes a grading attempt. Reloading clears the detour and unsubmitted draft.
+
 - Dice, cards and coloured balls are the main examples. Each supports outcome selection, exact fractions and reversing the question. The detector remains an optional application.
 - A bounded probe sequence for condition reversal, excluded groups, false alerts and calculation errors. The false-alert comparison doubles only the false alarm rate.
 - On-demand worked answer, speech output when supported, disputed selection history, per-session revisions and idempotent retries.
@@ -16,7 +19,7 @@ The baseline tag a05-baseline records the nine original files of the isolated A0
 
 Python 3.13 and the installed dependencies are in the local environment. The Windows installer reached PyPI from the normal user session. The managed shell had DNS resolution failures. The local service and browser tests run without further network downloads once installed.
 
-All 24 Python tests and the Node replay passed. Chrome via Playwright passed both 1280×900 keyboard and 360×820 emulated touch flows over FastAPI, including dice, cards, bag weights, refresh, both contrasts, the design boundary, camera corrections and arithmetic help. Physical phone, screen reader and audio checks remain open.
+All 30 Python tests and the Node replay passed. Chrome via Playwright passed both 1280x900 keyboard and 360x820 emulated touch flows over FastAPI. The checks cover the original lessons, tile inspection, follow-ups, draft and focus restoration, and retry after a lost reply. Simulated speech checks cover microphone denial, editable transcripts, late results, stop and replay. Physical phone, screen reader, live microphone and actual audio checks remain open.
 
 ## Next development targets
 
@@ -25,4 +28,4 @@ All 24 Python tests and the Node replay passed. Chrome via Playwright passed bot
 3. Add criterion-level help provenance and a learner-facing review. Verify against the V4 acceptance matrix.
 4. Test with learners before interpreting repeated interaction errors as mathematics. Introduce durable storage and independent tasks before evaluating a language provider.
 
-No real-time conversation, microphone recognition, long-term learning profile or protected assessment is implemented yet.
+Question matching uses reviewed rules. It can miss paraphrases and does not interpret arbitrary reasoning. Open-ended dialogue, a long-term learning profile and protected assessment remain future work.

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Senku · Probability Lab</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/examples.css"><script defer src="/examples.js"></script><script defer src="/app.js"></script></head>
+<title>Senku · Probability Lab</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/examples.css"><script defer src="/examples.js"></script><script defer src="/tutor.js"></script><script defer src="/app.js"></script></head>
 <body><header><div class="brand"><svg viewBox="0 0 40 40" width="36" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#0b6356"/><path d="M29 11H17a5 5 0 0 0 0 10h6a4 4 0 0 1 0 8H11" stroke="#efffb6" stroke-width="4" fill="none"/><circle cx="29" cy="11" r="3" fill="#fff"/></svg>senku</div><div class="course">Probability Lab</div><button id="sound" aria-pressed="false">Sound off</button><button id="stop" hidden>Stop</button></header>
 <main><nav id="topics" aria-label="Choose an example"></nav>
 <div class="intro"><div><small>Probability Lab &nbsp; / &nbsp; Conditional probability</small><h1>Two dice, one clue</h1></div><div id="stage"></div></div>
@@ -17,7 +17,20 @@
 </section>
 <aside><div class="row"><div class="avatar">✳</div><strong>Senku</strong><button id="repeat">Repeat</button></div>
 <p id="speech" aria-live="polite">Preparing the experiment…</p>
-<form id="actions"></form><div role="alert" id="error"></div>
+<form id="actions"></form>
+<button id="ask" hidden>Ask Senku</button>
+<form id="tutor" hidden>
+<div class="row"><small>Lesson paused</small><button type="button" id="resume">Resume</button></div>
+<p id="answer" tabindex="-1" aria-live="polite"></p>
+<div id="exampleTiles" aria-hidden="true"></div>
+<div id="prompts"></div>
+<label for="question">Your question</label>
+<div class="row"><input id="question" type="text" placeholder="Ask about this step" maxlength="240" required autocomplete="off"><button id="sendQuestion">Ask</button></div>
+<div id="voice" hidden><p>Dictation may send audio to your browser’s speech service. Edit the text before you ask.</p>
+<button id="dictate" type="button">Dictate</button> <span id="micStatus" role="status"></span></div>
+<p>Your work stays here until you reload. Press Esc to resume.</p>
+</form>
+<div role="alert" id="error"></div>
 <button id="help" hidden>Show me how</button>
 </aside></div><footer><span id="caption">Equally likely outcomes</span><span>Local session · Guided practice</span></footer>
 </main></body></html>

@@ -124,9 +124,11 @@ class Lesson:
             raise Problem("This move is unavailable here.", 403)
         if self.revision >= 500:
             raise Problem("Start a new session to continue.", 409)
-        self.step(ev)
+        reply = self.step(ev)
         self.revision += 1
         view = self.public()
+        if reply is not None:
+            view["reply"] = reply
         self.receipts[eid] = (digest, view)
         return view
 

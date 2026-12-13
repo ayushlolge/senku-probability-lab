@@ -11,6 +11,7 @@ from examples import Studio
 
 ROOT = Path(__file__).parent / "web"
 FILES = {"/": ("index.html","text/html"), "/lesson": ("index.html","text/html"),
+         "/tutor.js": ("tutor.js","text/javascript"),
          "/examples.js": ("examples.js","text/javascript"), "/examples.css": ("examples.css","text/css"),
          "/style.css": ("style.css","text/css"), "/app.js": ("app.js","text/javascript")}
 

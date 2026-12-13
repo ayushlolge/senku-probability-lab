@@ -5,13 +5,17 @@ let state, draft, role='pool', busy=false, sound=false, pending=null
 const actions=$('actions')
 const challengeStages={tune:'07  /  Design',justify:'08  /  Explain',boundary:'09  /  The limit',practice:'10  /  Field notes',reflection:'11  /  Reflection'}
 const speakable='speechSynthesis' in window
-function stop(){ if(speakable) speechSynthesis.cancel(); $('stop').hidden=true }
+let utterance
+function stop(){ utterance=null; if(speakable) speechSynthesis.cancel(); $('stop').hidden=true }
 function speak(){
   stop()
   if(!speakable||!state)return
-  const message=new SpeechSynthesisUtterance(state.turn+' '+state.result)
+  const paused=state.allowed.includes('ask')&&isPaused()
+  if(paused)endDictation()
+  const message=new SpeechSynthesisUtterance(paused?$('answer').textContent:state.turn+' '+state.result)
+  utterance=message
   message.lang='en-IN'
-  message.onend=message.onerror=()=>{$('stop').hidden=true}
+  message.onend=message.onerror=()=>{if(utterance===message)$('stop').hidden=true}
   $('stop').hidden=false
   speechSynthesis.speak(message)
 }
@@ -231,19 +235,25 @@ async function load(){
   if(!response.ok)throw Error()
   render(await response.json(),false)
 }
+let frozenControls
 async function send(event){
   if(busy)return
   busy=true
   stop()
   $('error').textContent=''
   const request=pending||{event_id:crypto.randomUUID(),session_id:state.session_id,task_id:state.task_id,snapshot_id:state.snapshot_id,revision:state.revision,event}
-  const controls=[...document.querySelectorAll('main button,main input')].filter(b=>b.id!=='repeat')
-  controls.forEach(b=>b.disabled=true)
+  if(!pending)frozenControls=[...document.querySelectorAll('main button,main input')].filter(b=>b.id!=='repeat'&&!b.disabled)
+  frozenControls.forEach(b=>b.disabled=true)
   try{
     const r=await fetch('/api/turns',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request),signal:AbortSignal.timeout(8000)})
     const data=await r.json()
     const retry=!!pending
     pending=null
+    if(r.ok&&request.event.type==='ask'){
+      state=data
+      showReply(data.reply)
+      return
+    }
     if(r.status===409||retry&&r.ok)await load()
     else if(r.ok){
       render(data)
@@ -265,7 +275,7 @@ async function send(event){
     button($('error'),'Retry same move',()=>send(event))
   }finally{
     busy=false
-    if(!pending)controls.forEach(b=>b.disabled=false)
+    if(!pending)frozenControls.forEach(b=>b.disabled=false)
   }
 }
 load().catch(()=>{$('speech').textContent='Unable to connect. Start the local server and reload this page.'})

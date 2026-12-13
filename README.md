@@ -16,6 +16,16 @@ Use Python 3.11 or newer. The tested environment is Windows with Python 3.13, Fa
 
 Start with **Dice**. Keep the rolls that total eight, mark the ones with two even dice and enter the fraction. Reverse the question to see which rolls stay in the denominator. Try **Cards** for hearts and face cards, then **Two bags** to vary how often each bag is chosen. Switching examples preserves submitted work within the current session. Enable Sound for optional narration.
 
+### Ask Senku
+
+Select a few rolls, then choose **Ask Senku**. Tap a tile to inspect it without changing your selection. Try asking “Why does order matter?” and follow up with “What about doubles?” The orange outlines refer to the explanation. Green marks still show your work. Choose **Resume** or press Escape to continue, even halfway through typing a fraction.
+
+Dice, Cards and Two bags use local explanations for common questions. You can ask about the clue, the numerator or denominator, reversing the question, and facts about the current board. A mathematical cue counts as help during the exercise. Questions never count as attempts. The server keeps an in-memory record of the kind of help given, the referenced tile and a request digest. It does not save the question text.
+
+Where supported, **Dictate** starts browser speech recognition. The browser may send audio to its speech service. Check or edit the transcript and press **Ask**. Typing works without microphone permission. **Sound** controls spoken replies separately.
+
+### Optional application
+
 For the optional detector, choose **Application**. Run the detector and select a fraction slot, then tap groups to add or remove them. Try placing detected frauds and false alerts on the bottom, then false alerts alone on top. Confirm and double false alarms. Compare that with detected frauds on top, followed by a 99% estimate at calculation time.
 
 From review choose **Change the fraud rate**. Predict how a 10% fraud rate affects alerts, then compare four populations using the same detector. Bars show the proportions within each alert pool. Counts are displayed beside each comparison.

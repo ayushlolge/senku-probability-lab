@@ -5,6 +5,7 @@ from hashlib import sha256
 from uuid import uuid4
 
 from lesson import Lesson, Problem, probability, require
+from tutor import explain
 
 TOPICS = ("dice", "cards", "bags", "detector")
 RANKS = tuple("A23456789") + ("10", "J", "Q", "K")
@@ -54,7 +55,7 @@ class Example:
     def legal(self):
         return {"pool":["select","show"],"part":["select","show"],
                 "number":["fraction","show"],"done":["reverse","repeat_case"] +
-                (["tickets"] if self.name=="bags" and not self.reverse else [])}[self.phase]
+                (["tickets"] if self.name=="bags" and not self.reverse else [])}[self.phase]+["ask"]
 
     def public(self, session):
         ids,a,b,target,other,hit = self.sets()
@@ -173,6 +174,7 @@ class Studio(Lesson):
         super().__init__()
         self.example = Example("dice")
         self.saved = {"dice":self.example}
+        self.questions = []
 
     def legal(self):
         if self.example:
@@ -193,6 +195,14 @@ class Studio(Lesson):
             if self.example:
                 self.saved[self.example.name]=self.example
             self.example=None if name=="detector" else self.saved.get(name) or Example(name)
+        elif e["type"] == "ask" and self.example:
+            ex = self.example
+            reply = explain(ex, e)
+            if ex.phase != "done":
+                ex.help_level = max(ex.help_level, reply["level"])
+            self.questions.append(dict(task=ex.task, phase=ex.phase, revision=self.revision,
+                                       intent=reply["intent"], level=reply["level"], target=e["target"]))
+            return reply
         elif self.example:
             self.example.act(self,e)
         else:

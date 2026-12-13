@@ -31,18 +31,46 @@ def exercise(browser, url, width, height):
 
         stage("Keep")
         expect(page.locator(".dice button")).to_have_count(36)
-        for item in ("26","35","44","53","62"):
+        press("#out-26")
+        press("#ask")
+        press("#out-35")
+        expect(page.locator("#answer")).to_contain_text("Green 3 plus gold 5")
+        expect(page.locator("#out-35")).to_have_attribute("aria-pressed","false")
+        page.locator("#question").fill("Why does order matter?")
+        press("#sendQuestion")
+        expect(page.locator("#answer")).to_contain_text("green 5 and gold 3")
+        expect(page.locator("#lab .referenced")).to_have_count(2)
+        press("#prompts button:first-child")
+        expect(page.locator("#answer")).to_contain_text("Both dice show 4")
+        expect(page.locator("#lab .referenced")).to_have_count(1)
+        stage("Keep")
+        press("#resume")
+        expect(page.locator("#out-26")).to_be_focused()
+        expect(page.locator("#out-26")).to_have_attribute("aria-pressed","true")
+        for item in ("35","44","53","62"):
             press("#out-"+item)
         press(".go")
         stage("Mark")
         page.reload()
         stage("Mark")
         expect(page.locator("#out-11")).to_be_disabled()
+        press("#ask")
+        press("#out-11")
+        expect(page.locator("#answer")).to_contain_text("outside")
+        press("#resume")
+        expect(page.locator("#out-11")).to_be_disabled()
         for item in ("26","44","62"):
             press("#out-"+item)
         press(".go")
         stage("Calculate")
         page.locator("#value").fill("3/5")
+        press("#ask")
+        page.locator("#question").fill("Why this denominator?")
+        page.locator("#question").press("Enter")
+        expect(page.locator("#answer")).to_contain_text("5 surviving rolls")
+        page.keyboard.press("Escape")
+        expect(page.locator("#value")).to_have_value("3/5")
+        expect(page.locator("#value")).to_be_focused()
         press(".go")
         stage("Compare")
         expect(page.locator(".solution")).to_have_text("3 / 5")
@@ -53,6 +81,11 @@ def exercise(browser, url, width, height):
         press("#topic-cards")
         stage("Keep")
         expect(page.locator(".cards button")).to_have_count(52)
+        press("#ask")
+        press("#prompts button:first-child")
+        expect(page.locator("#answer")).to_contain_text("ace")
+        stage("Keep")
+        press("#resume")
         for group in ("jacks","queens","kings"):
             press('[aria-label="Toggle all '+group+'"]')
         press(".go")
@@ -78,8 +111,14 @@ def exercise(browser, url, width, height):
         expect(page.locator(".solution")).to_have_text("9 / 18 = 1/2")
         press(".choices button:nth-child(3)")
         expect(page.locator(".solution")).to_have_text("45 / 50 = 9/10")
+        press("#ask")
+        press("#prompts button:first-child")
+        expect(page.locator("#answer")).to_contain_text("45 paths")
+        stage("Compare")
+        press("#resume")
         press("#topic-detector")
         stage("Predict")
+        expect(page.locator("#ask")).to_be_hidden()
         expect(page.locator("#groups")).to_be_hidden()
         press(".go")
         stage("Construct")
@@ -153,6 +192,66 @@ def exercise(browser, url, width, height):
         context.close()
 
 
+def interruption_checks(browser, url):
+    """Simulate recognition without accessing a microphone. Drop a real response once."""
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        page.set_default_timeout(6000)
+        page.add_init_script("""
+            window.SpeechRecognition = class {
+              start(){window.activeMic=this}
+              abort(){this.onend()}
+              stop(){this.onend()}
+            }
+            window.speechSynthesis.speak = utterance => window.reading=utterance.text
+            window.speechSynthesis.cancel = () => window.reading=''
+        """)
+        turns = []
+        page.on("request", lambda r: turns.append(r.post_data_json)
+                if r.method=="POST" else None)
+        page.goto(url+"/lesson")
+        page.locator("#out-26").click()
+        page.locator("#sound").click()
+        assert "total is 8" in page.evaluate("window.reading")
+        page.locator("#ask").click()
+        assert not page.evaluate("window.reading")
+        page.locator("#dictate").click()
+        page.evaluate("activeMic.onerror({error:'not-allowed'}); activeMic.onend()")
+        expect(page.locator("#micStatus")).to_contain_text("Type")
+        expect(page.locator("#question")).to_be_editable()
+        page.locator("#dictate").click()
+        page.evaluate("activeMic.onresult({results:[[{transcript:'why bother'}]]}); activeMic.onend()")
+        expect(page.locator("#question")).to_have_value("why bother")
+        assert not turns
+        page.locator("#question").fill("Why does order matter?")
+
+        def lose_reply(route):
+            response = route.fetch()
+            assert response.ok
+            route.abort()
+
+        page.route("**/api/turns", lose_reply, times=1)
+        page.locator("#sendQuestion").click()
+        page.locator("#error button").click()
+        expect(page.locator("#answer")).to_contain_text("36 rolls")
+        assert len(turns)==2 and turns[0]==turns[1]
+        assert "36 rolls" in page.evaluate("window.reading")
+        page.locator("#stop").click()
+        assert not page.evaluate("window.reading")
+        page.locator("#repeat").click()
+        assert "36 rolls" in page.evaluate("window.reading")
+        page.locator("#dictate").click()
+        page.locator("#resume").click()
+        page.evaluate("activeMic.onresult({results:[[{transcript:'late result'}]]})")
+        expect(page.locator("#question")).to_have_value("")
+        expect(page.locator("#out-26")).to_have_attribute("aria-pressed","true")
+        assert "total is 8" in page.evaluate("window.reading")
+        print("PASS interruption, simulated voice and lost response retry", flush=True)
+    finally:
+        context.close()
+
+
 def main():
     if has_api():
         from api import running_api as start
@@ -171,6 +270,7 @@ def main():
                 continue
             try:
                 print("Testing",opts or "Playwright Chromium")
+                interruption_checks(browser,url)
                 for size in [(1280,900),(360,820)]:
                     exercise(browser,url,*size)
             finally:

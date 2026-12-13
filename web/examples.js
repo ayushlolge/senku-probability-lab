@@ -5,6 +5,7 @@ const suits={H:'hearts',S:'spades',D:'diamonds',C:'clubs'}
 const colors={r:'Red',b:'Blue'}
 
 function renderTopics(){
+  resetTutor()
   const nav=$('topics')
   nav.replaceChildren()
   for(const [key,title] of Object.entries(topicNames)){
@@ -112,7 +113,7 @@ function renderExample(){
     paintSelection()
   }
   for(const id of ids){
-    const el=button(grid,'',()=>toggle([id]),'outcome')
+    const el=button(grid,'',()=>isPaused()?inspectTile(id):toggle([id]),'outcome')
     el.id='out-'+id
     el.disabled=!pick||!eligible.includes(id)
     drawOutcome(el,id,topic)

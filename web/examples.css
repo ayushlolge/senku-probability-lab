@@ -32,6 +32,25 @@
 .bags button{padding:10px;flex-direction:column;font-weight:400}
 .bags strong{font-size:18px}
 #actions .choices{margin-top:8px}
+#ask{width:100%;margin-top:12px;background:#e5f4ee;border-color:#c2dfd3;color:#14564b}
+#ask:hover,#prompts button:hover{background:#d2eee2}
+#tutor{margin-top:18px;border-top:1px solid #dce5dd;padding-top:14px}
+#tutor .row{justify-content:space-between;gap:8px}
+#answer{font:21px/1.4 Georgia;margin:16px 0;scroll-margin-top:12px}
+#tutor label{font-weight:600;font-size:14px}
+#question{min-width:0;width:100%;padding:10px;font-size:16px}
+#sendQuestion{color:white;background:#126351}
+#voice,#tutor p:not(#answer){font-size:13px;color:#526960;margin-bottom:0}
+#prompts{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+#prompts button{padding:8px 12px;border-radius:20px;background:#eff7f2}
+.inspecting .sample button{cursor:help;opacity:1}
+.inspecting .sample button.referenced{outline:3px solid #b5641d;outline-offset:0}
+.inspecting .sample button:focus-visible{outline:3px solid #205fc5;outline-offset:1px}
+.inspecting .shortcuts,.inspecting .restart{display:none}
+#exampleTiles{display:flex;gap:8px;flex-wrap:wrap}
+#exampleTiles button{width:80px;opacity:1;background:#fff5e6;border:1px solid #c8813c;box-shadow:none}
+#exampleTiles.cards button{width:48px;height:60px;flex-direction:column}
+#exampleTiles.bags button{width:auto}
 @media(max-width:1050px){.cards{grid-template-columns:repeat(7,1fr)}.cards button:nth-child(13n+1){grid-column:1}.cards button{aspect-ratio:1.14;flex-direction:row;gap:2px}}
 @media(max-width:600px){
  #topics{gap:1px;margin-bottom:14px;justify-content:space-between}
